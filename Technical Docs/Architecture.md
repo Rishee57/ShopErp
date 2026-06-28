@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS Users
 
 ### 🚀 A. Application Startup & Database Provisioning
 
-On application startup, the application hooks into the WPF launch event to initialize database files, apply necessary table creations, and set up state before displaying the window:
+On application startup, the application hooks into the WPF launch event to initialize database files, apply necessary table creations, and authenticate the user before displaying the main window:
 
 ```mermaid
 sequenceDiagram
@@ -107,18 +107,25 @@ sequenceDiagram
     actor User as Desktop User
     participant App as ShopERP.App (App.xaml.cs)
     participant Loc as LocalizationService
-    participant DBInit as SqliteService
-    participant Conn as DataConnection
-    participant Win as MainWindow
+    participant DBInit as DatabaseInitializer
+    participant LoginWin as LoginWindow
+    participant LoginVM as LoginViewModel
+    participant MainWin as MainWindow
 
     User->>App: Launch Desktop Application
     App->>App: Register Global Exception Handlers
+    App->>App: Configure DI (Services, Repos, ViewModels)
     App->>Loc: Initialize Language & Culture Localizations
     App->>DBInit: Trigger SQLite Initialization (InitializeAsync)
-    DBInit->>Conn: Open Database Connection (Data Source=ShopERP.db)
-    DBInit->>DBInit: Execute 'CREATE TABLE IF NOT EXISTS Users'
+    DBInit->>DBInit: Execute WAL + PRAGMAs + 11 Migrations
+    DBInit->>DBInit: Seed default admin user (BCrypt hash)
     DBInit-->>App: Database successfully initialized
-    App->>Win: Load MainWindow & Navigate to Dashboard
+    App->>LoginWin: Show LoginWindow (BCrypt + Google OAuth)
+    User->>LoginWin: Enter credentials or Google Sign-In
+    LoginVM->>LoginVM: Authenticate via IUserService/IGoogleAuthService
+    LoginVM-->>App: LoginSuccessful event fired
+    App->>MainWin: Load MainWindow & Navigate to Dashboard
+    App->>LoginWin: Close LoginWindow
 ```
 
 ### 💾 B. Data Query & Transaction Life Cycle
@@ -157,6 +164,6 @@ sequenceDiagram
 ## 5. Security & Operational Recommendations
 
 For optimal reliability as the ERP grows:
-* **Password Security**: Store passwords using strong, adaptive one-way hashing algorithms (such as **Argon2id** or **BCrypt**). Hashing must be computed inside `ShopERP.Services` before storage in the `PasswordHash` field of the `Users` table.
-* **Automatic Backup Utility**: Periodically create copy backups of the SQLite `ShopERP.db` file to a secure directory (e.g., `Documents/ShopERP/Backups`) on startup or shutdown.
-* **Write-Ahead Logging (WAL)**: To increase concurrency performance (allowing concurrent readers while writing), consider enabling WAL mode on the connection string (`Data Source=ShopERP.db;Cache=Shared;Mode=ReadWriteCreate`) or executing `PRAGMA journal_mode=WAL;` on database creation.
+* **Password Security**: ✅ **Implemented** — Passwords are stored using **BCrypt** (work factor 11) with SHA-256 fallback for migration. Hashing is handled by `UserService` in `ShopERP.Application` before storage in the `PasswordHash` field of the `Users` table.
+* **Automatic Backup Utility**: ✅ **Implemented** — Backup to Google Drive via `BackupService` + `GoogleDriveBackupService`. Users can configure auto-backup frequency (Daily/Weekly/Monthly) and retention count via the `BackupSettingsPage`.
+* **Write-Ahead Logging (WAL)**: ✅ **Implemented** — WAL mode is enabled on every database connection via `PRAGMA journal_mode=WAL;` in `DatabaseInitializer.cs`, along with additional performance PRAGMAs (synchronous=NORMAL, cache_size=-65536, temp_store=MEMORY, mmap_size=268435456).

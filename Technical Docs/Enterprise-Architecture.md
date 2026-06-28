@@ -550,6 +550,12 @@ public sealed class DatabaseInitializer
         ("001_CreateUsersTable", Sql_001_Users),
         ("002_CreateProductsTable", Sql_002_Products),
         ("003_CreateInvoicesTable", Sql_003_Invoices),
+        // ... plus migrations 004-006 for Customers
+        ("007_AddGoogleFieldsToUsers", Sql_007_GoogleFields),
+        ("008_CreateGoogleAccountsTable", Sql_008_GoogleAccounts),
+        ("009_CreateBackupHistoryTable", Sql_009_BackupHistory),
+        ("010_CreateBackupSettingsTable", Sql_010_BackupSettings),
+        ("011_SeedDefaultAdminUser", Sql_011_SeedAdmin),
     ];
 
     #region Migration SQL
@@ -689,6 +695,9 @@ public static class InfrastructureServiceExtensions
         services.AddTransient<IInvoiceRepository, InvoiceRepository>();
         services.AddTransient<IProductRepository, ProductRepository>();
         services.AddTransient<ICustomerRepository, CustomerRepository>();
+        services.AddTransient<IGoogleAccountRepository, GoogleAccountRepository>();
+        services.AddTransient<IBackupHistoryRepository, BackupHistoryRepository>();
+        services.AddTransient<IBackupSettingsRepository, BackupSettingsRepository>();
 
         return services;
     }
@@ -713,9 +722,15 @@ public static class ApplicationServiceExtensions
         services.AddTransient<IBillingService, BillingService>();
         services.AddTransient<IInventoryService, InventoryService>();
         services.AddTransient<ICustomerService, CustomerService>();
+        services.AddTransient<IGoogleAuthService, GoogleAuthService>();
+        services.AddTransient<IGoogleDriveBackupService, GoogleDriveBackupService>();
+        services.AddTransient<IBackupService, BackupService>();
+        services.AddTransient<IRestoreService, RestoreService>();
 
         // Localization is Singleton — one shared instance across lifetime
         services.AddSingleton<ILocalizationService, LocalizationService>();
+        // Session is Singleton — user context shared across entire app
+        services.AddSingleton<ISessionService, SessionService>();
 
         return services;
     }
@@ -743,6 +758,8 @@ public static class PresentationServiceExtensions
         services.AddTransient<BillingViewModel>();
         services.AddTransient<InventoryViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<LoginViewModel>();
+        services.AddTransient<BackupSettingsViewModel>();
 
         return services;
     }
@@ -760,21 +777,29 @@ sequenceDiagram
     participant App as App.xaml.cs
     participant DI as ServiceCollection
     participant DBInit as DatabaseInitializer
-    participant Nav as NavigationService
-    participant Win as MainWindow
+    participant LoginVM as LoginViewModel
+    participant LoginWin as LoginWindow
+    participant MainVM as MainViewModel
+    participant MainWin as MainWindow
 
     User->>App: Launch .exe
-    App->>DI: Configure Serilog logger
+    App->>DI: Configure Logging
     App->>DI: AddInfrastructure("Data Source=ShopERP.db")
     App->>DI: AddApplication()
     App->>DI: AddPresentation()
     App->>DI: Build ServiceProvider
-    App->>DBInit: InitializeAsync() — enable WAL, run migrations
+    App->>DBInit: InitializeAsync() — enable WAL, run 11 migrations, seed admin
     DBInit-->>App: Database ready
-    App->>Nav: Resolve NavigationService from DI
-    App->>Win: Resolve MainWindow (via DI), inject MainViewModel
-    Win->>Nav: Navigate to Dashboard
-    Win-->>User: Window shown
+    App->>LoginVM: Resolve LoginViewModel from DI
+    App->>LoginWin: Show LoginWindow { DataContext = LoginVM }
+    LoginWin-->>User: Login window shown
+    User->>LoginWin: Authenticate (BCrypt or Google OAuth)
+    LoginVM-->>App: LoginSuccessful event
+    App->>MainVM: Resolve MainViewModel from DI
+    App->>MainWin: Show MainWindow { DataContext = MainVM }
+    MainVM->>MainVM: Navigate to Dashboard
+    App->>LoginWin: Close LoginWindow
+    MainWin-->>User: Dashboard shown
 ```
 
 ### App.xaml.cs — Final Bootstrap
@@ -819,12 +844,19 @@ public partial class App : Application
         var dbInit = _services.GetRequiredService<DatabaseInitializer>();
         await dbInit.InitializeAsync();
 
-        // 4. Show main window
-        var window = new MainWindow
+        // 4. Show login window
+        var loginVM = _services.GetRequiredService<LoginViewModel>();
+        var loginWindow = new LoginWindow { DataContext = loginVM };
+        loginVM.LoginSuccessful += (_, _) =>
         {
-            DataContext = _services.GetRequiredService<MainViewModel>()
+            var mainWindow = new MainWindow
+            {
+                DataContext = _services.GetRequiredService<MainViewModel>()
+            };
+            mainWindow.Show();
+            loginWindow.Close();
         };
-        window.Show();
+        loginWindow.Show();
 
         base.OnStartup(e);
     }
@@ -857,6 +889,8 @@ public sealed class User
     public string PasswordHash { get; set; } = string.Empty;
     public string Role { get; set; } = UserRole.Staff;
     public bool IsActive { get; set; } = true;
+    public string? GoogleUserId { get; set; }
+    public string? ProfilePictureUrl { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }

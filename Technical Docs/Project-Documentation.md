@@ -1,6 +1,6 @@
 # ShopERP — Complete Project Documentation
 
-> **Version**: 1.0 &nbsp;|&nbsp; **Date**: 21 June 2026 &nbsp;|&nbsp; **Author**: Solution Architecture Team  
+> **Version**: 1.1 &nbsp;|&nbsp; **Date**: 28 June 2026 &nbsp;|&nbsp; **Author**: Solution Architecture Team  
 > **Status**: Living Document — updated with each sprint cycle
 
 ---
@@ -56,8 +56,10 @@
 | Unit test pass rate                | ✅ 100% (9/9 tests passing)         |
 | Dashboard loads real data          | ✅ Achieved (SQLite KPIs)           |
 | Customer CRUD operational          | ✅ Achieved with pagination & export |
+| Login system with auth guard       | ✅ Achieved (BCrypt + Google OAuth) |
 | Billing creates invoices           | ⬜ Pending (mock data only)         |
 | Full offline operation             | ✅ SQLite, no network required      |
+| Google Drive backup system         | ✅ Achieved (backup/restore UI)     |
 
 ### 1.4 Stakeholders
 
@@ -79,8 +81,8 @@
 | **Core ERP**       | Billing, Inventory, Products, Customers, Suppliers                |
 | **Finance**        | GST computation, payment tracking, expense management              |
 | **Reporting**      | Daily sales, monthly P&L, stock reports, GST summaries             |
-| **Security**       | Login system, RBAC (Admin/Manager/Cashier/Staff), audit logs       |
-| **Operations**     | Automated backup, license management, barcode scanning             |
+| **Security**       | Login system ✅, Google OAuth ✅, RBAC (Admin/Manager/Cashier/Staff), audit logs |
+| **Operations**     | Google Drive backup ✅, restore ✅, license management, barcode scanning |
 | **Output**         | PDF invoice export, thermal printer integration                    |
 | **Localization**   | English, Bengali — extensible to additional Indian languages       |
 | **Platform**       | Windows 10/11 desktop (WPF .NET 8.0)                              |
@@ -179,21 +181,28 @@ ShopERP is a WPF (.NET 8.0) desktop ERP application using SQLite as its embedded
 | **DI Container**      | Microsoft.Extensions.DependencyInjection | 8.0.1      |
 | **Logging**           | Microsoft.Extensions.Logging + Console   | 8.0.1      |
 | **Testing**           | xUnit + Moq                             | 2.9.3 / 4.20.72 |
+| **Auth (Password)**   | BCrypt.Net-Next                          | 4.0.3      |
+| **Auth (Google)**     | Google.Apis.Auth                         | 1.74.0     |
+| **Google Drive**      | Google.Apis.Drive.v3                     | 1.68.0.3587|
+| **Google OAuth2**     | Google.Apis.Oauth2.v2                    | 1.74.0.1869|
 | **Architecture**      | Clean Architecture + MVVM                | —          |
 | **Source Control**     | Git                                     | —          |
 
 ### 4.3 Module Specifications
 
-#### 4.3.1 Authentication Module (SRS-AUTH)
+#### 4.3.1 Authentication Module (SRS-AUTH) — ✅ Implemented
 
-| ID         | Requirement                                                    |
-|:-----------|:---------------------------------------------------------------|
-| SRS-AUTH-01| Login screen with username and password fields                  |
-| SRS-AUTH-02| Password stored as SHA-256 hash (upgrade to BCrypt planned)     |
-| SRS-AUTH-03| Session persists for application lifetime (no timeout)          |
-| SRS-AUTH-04| Roles: Admin, Manager, Cashier, Staff                          |
-| SRS-AUTH-05| Admin can create/edit/deactivate users                         |
-| SRS-AUTH-06| Failed login returns generic "Invalid credentials" message      |
+| ID         | Requirement                                                    | Status |
+|:-----------|:---------------------------------------------------------------|:-------|
+| SRS-AUTH-01| Login window with username/password + Google OAuth              | ✅     |
+| SRS-AUTH-02| Password stored as BCrypt hash (work factor 11)                 | ✅     |
+| SRS-AUTH-03| Session managed via `ISessionService` singleton                 | ✅     |
+| SRS-AUTH-04| Roles: Admin, Manager, Cashier, Staff                          | ✅     |
+| SRS-AUTH-05| Admin can create/edit/deactivate users                         | ✅     |
+| SRS-AUTH-06| Failed login returns generic "Invalid credentials" message      | ✅     |
+| SRS-AUTH-07| "Remember Me" persists username across sessions                 | ✅     |
+| SRS-AUTH-08| Google Sign-In via OAuth 2.0 Authorization Code Flow           | ✅     |
+| SRS-AUTH-09| App shows LoginWindow on startup; MainWindow after auth         | ✅     |
 
 #### 4.3.2 Product Management Module (SRS-PROD)
 
@@ -358,8 +367,10 @@ sequenceDiagram
     participant DI as ServiceCollection
     participant Loc as LocalizationService
     participant DBInit as DatabaseInitializer
+    participant LoginVM as LoginViewModel
+    participant LoginWin as LoginWindow
     participant MainVM as MainViewModel
-    participant Win as MainWindow
+    participant MainWin as MainWindow
 
     User->>App: Launch ShopERP.exe
     App->>App: Register global exception handlers
@@ -367,12 +378,19 @@ sequenceDiagram
     App->>DI: Register ViewModels + NavigationService
     App->>DI: BuildServiceProvider()
     App->>Loc: Initialize() — load saved language preference
-    App->>DBInit: InitializeAsync() — WAL + PRAGMAs + migrations
-    DBInit-->>App: Database ready (6 migrations applied)
+    App->>DBInit: InitializeAsync() — WAL + PRAGMAs + 11 migrations
+    DBInit-->>App: Database ready (migrations 001–011 applied)
+    App->>LoginVM: Resolve from DI
+    App->>LoginWin: new LoginWindow { DataContext = LoginVM }
+    LoginWin-->>User: Login window shown
+    User->>LoginWin: Enter credentials / Click Google Sign-In
+    LoginVM->>LoginVM: AuthenticateAsync() or SignInWithGoogleAsync()
+    LoginVM-->>App: LoginSuccessful event fired
     App->>MainVM: Resolve from DI
-    App->>Win: new MainWindow { DataContext = MainVM }
+    App->>MainWin: new MainWindow { DataContext = MainVM }
     MainVM->>MainVM: Navigate("Dashboard")
-    Win-->>User: Window shown with Dashboard
+    App->>LoginWin: Close LoginWindow
+    MainWin-->>User: MainWindow shown with Dashboard
 ```
 
 ---
@@ -392,9 +410,43 @@ classDiagram
         +string PasswordHash
         +string Role
         +bool IsActive
+        +string? GoogleUserId
+        +string? ProfilePictureUrl
         +DateTime? LastLoginAt
         +DateTime CreatedAt
         +DateTime? UpdatedAt
+    }
+
+    class GoogleAccount {
+        +int Id
+        +int UserId
+        +string GoogleUserId
+        +string Email
+        +string FullName
+        +string? ProfilePictureUrl
+        +string? RefreshToken
+        +DateTime LinkedAt
+        +DateTime? LastUsedAt
+    }
+
+    class BackupHistory {
+        +int Id
+        +int UserId
+        +string FileName
+        +string? DriveFileId
+        +long FileSize
+        +string Status
+        +DateTime BackupDate
+    }
+
+    class BackupSettings {
+        +int Id
+        +int UserId
+        +bool AutoBackupEnabled
+        +string BackupFrequency
+        +int RetentionCount
+        +DateTime? LastBackupAt
+        +DateTime? NextScheduledBackup
     }
 
     class Product {
@@ -455,6 +507,9 @@ classDiagram
         +decimal LineTotal
     }
 
+    User "1" --> "0..1" GoogleAccount : links
+    User "1" --> "*" BackupHistory : owns
+    User "1" --> "0..1" BackupSettings : configures
     Invoice "1" --> "*" InvoiceLine : contains
     Invoice --> Customer : references
     InvoiceLine --> Product : references
@@ -464,19 +519,27 @@ classDiagram
 
 | Repository              | Methods                                                          | Status |
 |:------------------------|:-----------------------------------------------------------------|:-------|
-| `IUserRepository`       | GetById, GetByUsername, GetAll, GetActive, Create, Update, Deactivate, UsernameExists | ✅ |
+| `IUserRepository`       | GetById, GetByUsername, GetByEmail, GetByGoogleUserId, GetAll, GetActive, Create, Update, UpdateLastLogin, Deactivate, UsernameExists | ✅ |
 | `IProductRepository`    | GetById, GetBySku, GetAll, GetLowStock, Search, Create, Update, UpdateStock, Deactivate | ✅ |
 | `ICustomerRepository`   | GetById, GetPaged, GetAll, GetActive, GetStats, Create, Update, Deactivate, CodeExists | ✅ |
-| `IInvoiceRepository`    | — | ❌ Missing |
+| `IGoogleAccountRepository` | GetByUserId, GetByGoogleUserId, Create, UpdateRefreshToken, UpdateLastUsed, Disconnect | ✅ |
+| `IBackupHistoryRepository` | GetByUserId, GetLatest, Create, UpdateStatus                  | ✅ |
+| `IBackupSettingsRepository`| GetByUserId, CreateOrUpdate                                   | ✅ |
+| `IInvoiceRepository`    | —                                                                | ❌ Missing |
 | `IReportRepository`     | GetDashboardKpis, GetRecentInvoices                              | ✅ |
 
 ### 7.3 Application Services
 
 | Service                   | Interface              | Status    | Notes                          |
 |:--------------------------|:-----------------------|:----------|:-------------------------------|
-| `UserService`             | `IUserService`         | ✅ Done   | Full CRUD + authentication     |
+| `UserService`             | `IUserService`         | ✅ Done   | Full CRUD + BCrypt auth + Google auth |
 | `CustomerService`         | `ICustomerService`     | ✅ Done   | Full CRUD + pagination + CSV   |
 | `LocalizationService`     | `ILocalizationService` | ✅ Done   | EN + BN, runtime switching     |
+| `SessionService`          | `ISessionService`      | ✅ Done   | Singleton — current user session |
+| `GoogleAuthService`       | `IGoogleAuthService`   | ✅ Done   | OAuth 2.0 + token management   |
+| `GoogleDriveBackupService`| `IGoogleDriveBackupService`| ✅ Done| Upload/download/list/delete backups |
+| `BackupService`           | `IBackupService`       | ✅ Done   | DB copy + encrypt + upload + history |
+| `RestoreService`          | `IRestoreService`      | ✅ Done   | Download + decrypt + restore   |
 | `BillingService`          | `IBillingService`      | ❌ Missing | Invoice save/print logic       |
 | `InventoryService`        | `IInventoryService`    | ❌ Missing | Stock management logic         |
 | `ReportService`           | `IReportService`       | ❌ Missing | Report generation logic        |
@@ -616,6 +679,11 @@ erDiagram
 | 004          | CreateInvoicesTable           | Invoices + InvoiceLines + 3 indexes    |
 | 005          | ExpandCustomersTable          | +CustomerCode, FullName, City, State, CurrentBalance, Status + indexes |
 | 006          | EnsureCustomerColumnsMissed   | Safety re-run of 005 columns (handled via duplicate-column catch) |
+| 007          | AddGoogleFieldsToUsers        | +GoogleUserId, +ProfilePictureUrl on Users table |
+| 008          | CreateGoogleAccountsTable     | GoogleAccounts table + FK to Users     |
+| 009          | CreateBackupHistoryTable      | BackupHistory table + FK to Users      |
+| 010          | CreateBackupSettingsTable     | BackupSettings table + FK to Users     |
+| 011          | SeedDefaultAdminUser          | INSERT admin/admin123 (BCrypt hash)    |
 
 ### 8.6 Tables Needed But Not Yet Created
 
@@ -642,12 +710,48 @@ erDiagram
 |:-------------------------|:-------------------------------------------------------------------|:-------------------------|
 | `GetAllUsersAsync`       | `Task<Result<IReadOnlyList<UserDto>>>(...)`                        | List all users           |
 | `GetUserByIdAsync`       | `Task<Result<UserDto>>(int id, ...)`                               | Get user by ID           |
-| `AuthenticateAsync`      | `Task<Result<UserDto>>(string username, string password, ...)`     | Validate credentials     |
+| `AuthenticateAsync`      | `Task<Result<UserDto>>(string username, string password, ...)`     | Validate credentials (BCrypt + SHA-256 fallback) |
 | `CreateUserAsync`        | `Task<Result<int>>(CreateUserDto dto, ...)`                        | Create new user          |
 | `UpdateUserAsync`        | `Task<Result>(UserDto dto, ...)`                                   | Update user profile      |
 | `DeactivateUserAsync`    | `Task<Result>(int id, ...)`                                       | Soft-deactivate user     |
 
-### 9.2 ICustomerService
+### 9.2 IGoogleAuthService
+
+| Method                         | Signature                                                        | Description                           |
+|:-------------------------------|:-----------------------------------------------------------------|:--------------------------------------|
+| `SignInWithGoogleAsync`        | `Task<Result<UserDto>>(CancellationToken ct)`                    | OAuth sign-in, auto-creates/links user|
+| `DisconnectGoogleAccountAsync` | `Task<Result>(int userId, CancellationToken ct)`                 | Disconnect Google account             |
+| `GetAccessTokenAsync`          | `Task<Result<string>>(int userId, CancellationToken ct)`         | Get valid access token (refresh if needed) |
+| `IsGoogleAccountConnectedAsync`| `Task<bool>(int userId, CancellationToken ct)`                   | Check if user has Google linked        |
+| `GetConnectedAccountInfoAsync` | `Task<Result<GoogleUserInfoDto>>(int userId, CancellationToken ct)` | Get Google profile info            |
+
+### 9.3 IBackupService
+
+| Method              | Signature                                                                | Description                   |
+|:--------------------|:-------------------------------------------------------------------------|:------------------------------|
+| `BackupNowAsync`    | `Task<Result>(int userId, IProgress<double>?, CancellationToken ct)`     | Create and upload backup      |
+| `GetSettingsAsync`  | `Task<Result<BackupSettingsDto>>(int userId, CancellationToken ct)`      | Get user's backup settings    |
+| `UpdateSettingsAsync`| `Task<Result>(int userId, BackupSettingsDto, CancellationToken ct)`     | Save backup settings          |
+| `GetHistoryAsync`   | `Task<Result<IReadOnlyList<BackupFileInfoDto>>>(int userId, CancellationToken ct)` | List backup history |
+
+### 9.4 IRestoreService
+
+| Method                   | Signature                                                                | Description                   |
+|:-------------------------|:-------------------------------------------------------------------------|:------------------------------|
+| `RestoreFromBackupAsync` | `Task<Result>(string driveFileId, int userId, IProgress<double>?, CancellationToken ct)` | Download and restore backup |
+| `GetAvailableBackupsAsync`| `Task<Result<IReadOnlyList<BackupFileInfoDto>>>(int userId, CancellationToken ct)` | List available backups |
+
+### 9.5 ISessionService
+
+| Method/Property   | Signature                                    | Description                              |
+|:------------------|:---------------------------------------------|:-----------------------------------------|
+| `CurrentUser`     | `UserDto?` (property)                        | The currently logged-in user             |
+| `SetCurrentUser`  | `void SetCurrentUser(UserDto user)`          | Set user after successful auth           |
+| `ClearSession`    | `void ClearSession()`                        | Logout — clear session                   |
+| `IsLoggedIn`      | `bool` (property)                            | Whether a user is authenticated          |
+| `CurrentUserId`   | `int` (default interface property)           | Convenience — returns 0 if not logged in |
+
+### 9.6 ICustomerService
 
 | Method              | Signature                                                                | Description                   |
 |:--------------------|:-------------------------------------------------------------------------|:------------------------------|
@@ -660,14 +764,14 @@ erDiagram
 | `DeactivateAsync`   | `Task<(bool, string)>(int id, ...)`                                      | Soft-deactivate               |
 | `ExportToCsvAsync`  | `Task<string>(...)`                                                      | Generate CSV export string    |
 
-### 9.3 IReportRepository
+### 9.7 IReportRepository
 
 | Method                  | Signature                                         | Description                  |
 |:------------------------|:--------------------------------------------------|:-----------------------------|
 | `GetDashboardKpisAsync` | `Task<DashboardKpis>()`                           | Today/month sales, pending, low stock |
 | `GetRecentInvoicesAsync`| `Task<IReadOnlyCollection<Invoice>>(int take = 10)`| Latest N invoices            |
 
-### 9.4 ILocalizationService
+### 9.8 ILocalizationService
 
 | Method          | Signature                                    | Description                              |
 |:----------------|:---------------------------------------------|:-----------------------------------------|
@@ -795,10 +899,10 @@ Copy-Item "D:\ERPBackups\ShopERP_20260621.db" "ShopERP.db" -Force
 | Risk ID | Risk                                      | Probability | Impact   | Mitigation                                              | Status  |
 |:--------|:------------------------------------------|:------------|:---------|:--------------------------------------------------------|:--------|
 | R-001   | SQLite concurrency limits under heavy load | Low         | Medium   | WAL mode enabled; single-user desktop usage assumed      | Mitigated |
-| R-002   | SHA-256 password hashing is not secure      | High        | High     | Planned upgrade to BCrypt/Argon2 before Beta             | Open    |
-| R-003   | No login screen — app opens directly        | High        | Critical | Must implement before any production deployment          | Open    |
+| R-002   | SHA-256 password hashing is not secure      | —           | —        | ✅ Upgraded to BCrypt (work factor 11) with SHA-256 fallback | **Resolved** |
+| R-003   | No login screen — app opens directly        | —           | —        | ✅ LoginWindow shows on startup; MainWindow after auth    | **Resolved** |
 | R-004   | BillingViewModel uses hardcoded mock data   | High        | Critical | Blocks revenue-generating feature; priority for Alpha 3  | Open    |
-| R-005   | No automated backup mechanism               | Medium      | High     | Manual copy works; automated scheduled backup planned    | Open    |
+| R-005   | No automated backup mechanism               | —           | —        | ✅ Google Drive backup/restore with BackupSettingsPage    | **Resolved** |
 | R-006   | InventoryViewModel uses hardcoded mock data | Medium      | High     | Must wire to ProductRepository before Beta               | Open    |
 | R-007   | No audit trail for data changes             | Medium      | Medium   | AuditLog table planned for Phase 3                       | Open    |
 | R-008   | SkillBuddy namespace in legacy Data project | Low         | Low      | Legacy project commented out; does not affect build       | Mitigated |
@@ -813,7 +917,9 @@ Copy-Item "D:\ERPBackups\ShopERP_20260621.db" "ShopERP.db" -Force
 
 1. Double-click **ShopERP.UI.exe** from the installation folder
 2. The application initializes the database automatically on first launch
-3. The **Dashboard** page loads as the default home screen
+3. The **Login Window** appears — enter credentials or use Google Sign-In
+4. Default admin account: username `admin`, password `admin123`
+5. On successful login, the **Dashboard** page loads as the home screen
 
 ### 14.2 Navigation
 
@@ -858,8 +964,17 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 - **Language**: Switch between English and বাংলা (Bengali) — applies instantly
 - **Dark Mode**: Toggle dark/light theme
-- **Backup Path**: Configure the backup destination directory
+- **Backup Settings**: Navigate to BackupSettings page from sidebar
 - **Company Info**: View company name, GST number, and printer name
+
+### 14.6 Backup & Restore (BackupSettings Page)
+
+1. **Connect Google Account**: Click "Connect" to link your Google Drive
+2. **Backup Now**: Click "Back Up" to create an encrypted backup and upload to Google Drive
+3. **Auto-Backup**: Enable automatic backups with Daily/Weekly/Monthly frequency
+4. **Retention**: Configure how many backup copies to keep (1–20)
+5. **Restore**: Click "Restore" to download and restore the latest backup from Google Drive
+6. **Backup History**: View all past backups with date, size, and status
 
 ---
 
@@ -868,22 +983,22 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 ### 15.1 Overall Progress
 
 ```
-██████████░░░░░░░░░░░░░░░░░░░░  ~28%
+████████████████░░░░░░░░░░░░░░  ~40%
 ```
 
-**Overall Project Completion: ~28%**
+**Overall Project Completion: ~40%**
 
 ### 15.2 Progress Breakdown
 
 | Category                    | Completed | Total | Percentage |
 |:----------------------------|:----------|:------|:-----------|
 | Architecture & Infrastructure | 7/7     | 7     | 100%       |
-| Domain Entities              | 5/5      | 5     | 100%       |
-| Repository Implementations   | 4/6      | 6     | 67%        |
-| Application Services          | 3/8      | 8     | 38%        |
-| ViewModels (wired to data)   | 2/10     | 10    | 20%        |
-| XAML Pages                    | 8/8      | 8     | 100% (UI)  |
-| Modules Fully Operational    | 2/21     | 21    | 10%        |
+| Domain Entities              | 8/8      | 8     | 100%       |
+| Repository Implementations   | 7/9      | 9     | 78%        |
+| Application Services          | 8/11     | 11    | 73%        |
+| ViewModels (wired to data)   | 5/12     | 12    | 42%        |
+| XAML Pages                    | 10/10    | 10    | 100% (UI)  |
+| Modules Fully Operational    | 5/25     | 25    | 20%        |
 | Unit/Integration Tests        | 9/50     | 50    | 18%        |
 
 ### 15.3 Completed Modules ✅
@@ -891,12 +1006,15 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | Module                | Evidence                                                      |
 |:----------------------|:--------------------------------------------------------------|
 | **Architecture**      | Clean Architecture, 7 projects, DI, Repository pattern         |
-| **Database Setup**    | SQLite + WAL + 6 migrations + DatabaseInitializer              |
+| **Database Setup**    | SQLite + WAL + 11 migrations + DatabaseInitializer             |
 | **Dashboard (live)**  | `DashboardViewModel` → `IReportRepository` → real SQLite KPIs |
 | **Customer CRUD**     | Full CRUD + pagination + search + stats + CSV export + dialog  |
-| **User Service**      | `UserService` + `UserRepository` + 9 passing tests             |
+| **User Service**      | `UserService` + `UserRepository` + BCrypt + 9 passing tests   |
 | **Localization**      | EN + BN with runtime switching and persistence                 |
 | **Navigation Shell**  | 10-item sidebar with MVVM routing and selection highlighting   |
+| **Login System**      | LoginWindow + LoginViewModel + BCrypt + Google OAuth + Remember Me |
+| **Session Management**| `SessionService` singleton — user context across all ViewModels |
+| **Backup System**     | Google Drive backup/restore + BackupSettingsPage + history     |
 
 ### 15.4 Partially Completed Modules ⚠️
 
@@ -906,21 +1024,19 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | **Billing**           | UI page + InvoiceLine entity + table| Invoice save/print + billing service     |
 | **Inventory**         | UI page + stock fields on Product   | Wire to ProductRepository, stock-in/out  |
 | **Reports**           | UI page + Dashboard KPIs            | Detailed report service and queries      |
-| **Settings**          | Language + dark mode UI              | Backup automation, printer config        |
+| **Settings**          | Language + dark mode UI + backup link| Printer config                          |
 | **License**           | UI page + device ID display          | Activation logic, key validation         |
 
 ### 15.5 Missing Modules ❌
 
 | Module               | Required Deliverables                                         |
 |:---------------------|:--------------------------------------------------------------|
-| **Login System**     | Login page, session state, auth guard on startup               |
 | **User Management**  | Admin UI for CRUD on users (service exists, UI missing)        |
 | **Category Mgmt**    | Categories table, CRUD, product filtering by category          |
 | **Supplier Mgmt**    | Suppliers table, entity, repository, service, CRUD UI          |
 | **Payment Module**   | Payments table, payment recording against invoices             |
 | **Expense Module**   | Expenses table, categorization, reporting                      |
 | **GST Module**       | GST config, CGST/SGST calculation engine, filing export        |
-| **Backup System**    | Scheduled .db file copy, restore UI, backup history            |
 | **Audit Logs**       | AuditLogs table, automatic logging of all mutations            |
 | **Role Permissions** | Permission matrix, UI gating based on role                     |
 | **Barcode Support**  | USB scanner input capture, product lookup by barcode           |
@@ -930,18 +1046,18 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 ### 15.6 Technical Debt
 
-| ID   | Issue                                                       | Severity | Effort |
-|:-----|:------------------------------------------------------------|:---------|:-------|
-| TD-1 | SHA-256 password hashing — must upgrade to BCrypt/Argon2    | High     | 2h     |
-| TD-2 | `BillingViewModel` uses hardcoded mock data                 | High     | 8h     |
-| TD-3 | `InventoryViewModel` uses hardcoded mock data               | High     | 4h     |
-| TD-4 | `ReportsViewModel` uses hardcoded strings                   | Medium   | 4h     |
-| TD-5 | `PlaceholderPageViewModel` used for 3 pages (Products/Suppliers/GST) | Medium | 16h each |
-| TD-6 | No error toast/notification system in most ViewModels       | Low      | 4h     |
-| TD-7 | `ReportRepository` takes raw connection string (not `IConnectionFactory`) | Low | 1h |
-| TD-8 | `PlaceholderPageViewModel` registered in DI but constructed manually | Low | 0.5h |
-| TD-9 | No data seeding (no default admin user on first launch)     | High     | 2h     |
-| TD-10| SkillBuddy namespaces in legacy `ShopERP.Data` (commented out) | Low   | 0h (inert) |
+| ID   | Issue                                                       | Severity | Effort | Status |
+|:-----|:------------------------------------------------------------|:---------|:-------|:-------|
+| TD-1 | SHA-256 password hashing — must upgrade to BCrypt/Argon2    | —        | —      | ✅ **Resolved** — BCrypt (work factor 11) with SHA-256 fallback |
+| TD-2 | `BillingViewModel` uses hardcoded mock data                 | High     | 8h     | Open   |
+| TD-3 | `InventoryViewModel` uses hardcoded mock data               | High     | 4h     | Open   |
+| TD-4 | `ReportsViewModel` uses hardcoded strings                   | Medium   | 4h     | Open   |
+| TD-5 | `PlaceholderPageViewModel` used for 3 pages (Products/Suppliers/GST) | Medium | 16h each | Open |
+| TD-6 | No error toast/notification system in most ViewModels       | Low      | 4h     | Open   |
+| TD-7 | `ReportRepository` takes raw connection string (not `IConnectionFactory`) | Low | 1h | Open |
+| TD-8 | `PlaceholderPageViewModel` registered in DI but constructed manually | Low | 0.5h | Open |
+| TD-9 | No data seeding (no default admin user on first launch)     | —        | —      | ✅ **Resolved** — Migration 011 seeds admin/admin123 |
+| TD-10| SkillBuddy namespaces in legacy `ShopERP.Data` (commented out) | Low   | 0h (inert) | Mitigated |
 
 ---
 
@@ -953,29 +1069,30 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 |:---|:----------------------|:----------------|:-----------------------------------------------------|
 | 1  | WPF UI                | ✅ Complete      | Material Design + custom controls + dark mode         |
 | 2  | MVVM Structure        | ✅ Complete      | Clean Architecture + DI + BaseViewModel               |
-| 3  | SQLite Setup          | ✅ Complete      | WAL + migrations + connection factory                 |
+| 3  | SQLite Setup          | ✅ Complete      | WAL + 11 migrations + connection factory              |
 | 4  | Dashboard UI          | ✅ Complete      | Live KPIs from SQLite via ReportRepository            |
 | 5  | Customer Management   | ✅ Complete      | Full CRUD + pagination + CSV export                   |
-| 6  | Login System          | ❌ Pending       | No login page, app opens directly to dashboard        |
-| 7  | User Management       | ⚠️ Partial      | Backend service done, no admin UI page                |
-| 8  | Product Management    | ⚠️ Partial      | Repository done, UI is placeholder page               |
-| 9  | Category Management   | ❌ Pending       | No table, entity, or UI                               |
-| 10 | Supplier Management   | ❌ Pending       | Placeholder page only                                 |
-| 11 | Inventory Management  | ⚠️ Partial      | UI with mock data, repository exists                  |
-| 12 | Billing/Invoice       | ⚠️ Partial      | UI with mock data, no save/print                      |
-| 13 | Payment Module        | ❌ Pending       | No table or service                                   |
-| 14 | Expense Module        | ❌ Pending       | No table or service                                   |
-| 15 | GST Module            | ❌ Pending       | Placeholder page only                                 |
-| 16 | Reports Module        | ⚠️ Partial      | KPI queries exist, detailed reports missing            |
-| 17 | Backup System         | ❌ Pending       | Manual copy only, no automation                       |
-| 18 | Audit Logs            | ❌ Pending       | No table or service                                   |
-| 19 | Role & Permissions    | ❌ Pending       | Roles defined, no enforcement logic                   |
-| 20 | Settings Module       | ⚠️ Partial      | Language works, backup/printer config missing          |
-| 21 | License Management    | ⚠️ Partial      | UI exists, activation logic is stub                   |
-| 22 | Barcode Support       | ❌ Pending       | No scanner integration                                |
-| 23 | Dashboard Analytics   | ⚠️ Partial      | KPI cards live, chart is placeholder                  |
-| 24 | PDF Export            | ❌ Pending       | No QuestPDF or equivalent integration                 |
-| 25 | Thermal Printing      | ❌ Pending       | No ESC/POS integration                                |
+| 6  | Login System          | ✅ Complete      | LoginWindow + BCrypt + Google OAuth + Remember Me     |
+| 7  | Session Management    | ✅ Complete      | `SessionService` singleton across all ViewModels      |
+| 8  | Backup System         | ✅ Complete      | Google Drive backup/restore + settings + history      |
+| 9  | User Management       | ⚠️ Partial      | Backend service done, no admin UI page                |
+| 10 | Product Management    | ⚠️ Partial      | Repository done, UI is placeholder page               |
+| 11 | Category Management   | ❌ Pending       | No table, entity, or UI                               |
+| 12 | Supplier Management   | ❌ Pending       | Placeholder page only                                 |
+| 13 | Inventory Management  | ⚠️ Partial      | UI with mock data, repository exists                  |
+| 14 | Billing/Invoice       | ⚠️ Partial      | UI with mock data, no save/print                      |
+| 15 | Payment Module        | ❌ Pending       | No table or service                                   |
+| 16 | Expense Module        | ❌ Pending       | No table or service                                   |
+| 17 | GST Module            | ❌ Pending       | Placeholder page only                                 |
+| 18 | Reports Module        | ⚠️ Partial      | KPI queries exist, detailed reports missing            |
+| 19 | Audit Logs            | ❌ Pending       | No table or service                                   |
+| 20 | Role & Permissions    | ❌ Pending       | Roles defined, no enforcement logic                   |
+| 21 | Settings Module       | ⚠️ Partial      | Language works, printer config missing                 |
+| 22 | License Management    | ⚠️ Partial      | UI exists, activation logic is stub                   |
+| 23 | Barcode Support       | ❌ Pending       | No scanner integration                                |
+| 24 | Dashboard Analytics   | ⚠️ Partial      | KPI cards live, chart is placeholder                  |
+| 25 | PDF Export            | ❌ Pending       | No QuestPDF or equivalent integration                 |
+| 26 | Thermal Printing      | ❌ Pending       | No ESC/POS integration                                |
 
 ---
 
@@ -1007,24 +1124,25 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 ---
 
-### EPIC-002: Authentication & User Management
+### EPIC-002: Authentication & User Management ✅ (Core Done)
 
 | Key        | Type     | Summary                                             | Priority | Status | Effort | Dependencies |
 |:-----------|:---------|:----------------------------------------------------|:---------|:-------|:-------|:-------------|
-| SHOP-010   | Epic     | Authentication & User Management                    | Critical | ⬜     | —      | SHOP-001     |
-| SHOP-011   | Feature  | Login page UI                                        | Critical | ⬜     | 8h     | SHOP-006     |
-| SHOP-012   | Task     | Create LoginPage.xaml with username/password fields   | Critical | ⬜     | 4h     | SHOP-011     |
-| SHOP-013   | Task     | Create LoginViewModel with auth command               | Critical | ⬜     | 4h     | SHOP-011     |
-| SHOP-014   | Task     | Navigate to MainWindow on successful login            | Critical | ⬜     | 2h     | SHOP-013     |
-| SHOP-015   | Task     | Seed default admin user on first startup              | Critical | ⬜     | 2h     | SHOP-004     |
-| SHOP-016   | Feature  | Upgrade password hashing to BCrypt                   | Critical | ⬜     | 2h     | SHOP-011     |
+| SHOP-010   | Epic     | Authentication & User Management                    | Critical | 🔄     | —      | SHOP-001     |
+| SHOP-011   | Feature  | Login page UI                                        | Critical | ✅     | 8h     | SHOP-006     |
+| SHOP-012   | Task     | Create LoginWindow.xaml with username/password fields | Critical | ✅     | 4h     | SHOP-011     |
+| SHOP-013   | Task     | Create LoginViewModel with auth command               | Critical | ✅     | 4h     | SHOP-011     |
+| SHOP-014   | Task     | Navigate to MainWindow on successful login            | Critical | ✅     | 2h     | SHOP-013     |
+| SHOP-015   | Task     | Seed default admin user on first startup              | Critical | ✅     | 2h     | SHOP-004     |
+| SHOP-016   | Feature  | Upgrade password hashing to BCrypt                   | Critical | ✅     | 2h     | SHOP-011     |
+| SHOP-016b  | Feature  | Google OAuth 2.0 sign-in                             | High     | ✅     | 8h     | SHOP-016     |
 | SHOP-017   | Feature  | User management admin page                           | High     | ⬜     | 12h    | SHOP-011     |
 | SHOP-018   | Task     | Create UserManagementPage.xaml with DataGrid          | High     | ⬜     | 6h     | SHOP-017     |
 | SHOP-019   | Task     | Create UserManagementViewModel with CRUD commands     | High     | ⬜     | 6h     | SHOP-017     |
 | SHOP-020   | Feature  | Role-based permission enforcement                    | Medium   | ⬜     | 16h    | SHOP-017     |
 | SHOP-021   | Task     | Create permission matrix (role → allowed operations)  | Medium   | ⬜     | 4h     | SHOP-020     |
 | SHOP-022   | Task     | Guard UI elements based on current user role          | Medium   | ⬜     | 8h     | SHOP-021     |
-| SHOP-023   | Task     | Store current user session in DI singleton            | Medium   | ⬜     | 4h     | SHOP-014     |
+| SHOP-023   | Task     | Store current user session in DI singleton            | Medium   | ✅     | 4h     | SHOP-014     |
 
 ---
 
@@ -1138,10 +1256,10 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 | Key        | Type     | Summary                                             | Priority | Status | Effort | Dependencies |
 |:-----------|:---------|:----------------------------------------------------|:---------|:-------|:-------|:-------------|
-| SHOP-110   | Epic     | Operations & Security                                | Medium   | ⬜     | —      | SHOP-010     |
-| SHOP-111   | Feature  | Automated database backup                            | High     | ⬜     | 8h     | SHOP-001     |
-| SHOP-112   | Task     | Scheduled .db file copy on startup/shutdown           | High     | ⬜     | 4h     | SHOP-111     |
-| SHOP-113   | Task     | Backup history list in Settings page                  | Medium   | ⬜     | 4h     | SHOP-112     |
+| SHOP-110   | Epic     | Operations & Security                                | Medium   | 🔄     | —      | SHOP-010     |
+| SHOP-111   | Feature  | Google Drive backup system                           | High     | ✅     | 8h     | SHOP-001     |
+| SHOP-112   | Task     | Backup/restore with encrypted upload to Google Drive  | High     | ✅     | 4h     | SHOP-111     |
+| SHOP-113   | Task     | Backup history + settings in BackupSettingsPage       | Medium   | ✅     | 4h     | SHOP-112     |
 | SHOP-114   | Feature  | Audit log system                                     | Medium   | ⬜     | 12h    | SHOP-001     |
 | SHOP-115   | Task     | Create AuditLogs migration                            | Medium   | ⬜     | 2h     | SHOP-114     |
 | SHOP-116   | Task     | Auto-log Create/Update/Delete via repository wrapper  | Medium   | ⬜     | 8h     | SHOP-115     |
@@ -1155,16 +1273,16 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 | # | Key      | Task                                                  | Priority | Effort | Rationale                                |
 |:--|:---------|:------------------------------------------------------|:---------|:-------|:-----------------------------------------|
-| 1 | SHOP-015 | Seed default admin user on first startup               | Critical | 2h     | Blocks login implementation               |
-| 2 | SHOP-016 | Upgrade password hashing to BCrypt                     | Critical | 2h     | Security prerequisite for login           |
-| 3 | SHOP-012 | Create LoginPage.xaml                                  | Critical | 4h     | No production use without auth            |
-| 4 | SHOP-013 | Create LoginViewModel with auth command                | Critical | 4h     | Completes login flow                      |
-| 5 | SHOP-014 | Navigate to MainWindow on successful login             | Critical | 2h     | Wires login to shell                      |
-| 6 | SHOP-032 | Create ProductsPage.xaml (replace placeholder)         | Critical | 8h     | Core ERP feature, unblocks billing        |
-| 7 | SHOP-033 | Create ProductsViewModel with CRUD + search            | Critical | 8h     | Pairs with Products page                  |
-| 8 | SHOP-042 | Create IInvoiceRepository + InvoiceRepository          | Critical | 8h     | Foundation for billing persistence        |
-| 9 | SHOP-043 | Create IBillingService + BillingService                 | Critical | 8h     | Unlocks real invoice creation             |
-| 10| SHOP-044 | Wire BillingViewModel to real service                  | Critical | 6h     | Replaces mock data with live billing      |
+| 1 | SHOP-032 | Create ProductsPage.xaml (replace placeholder)         | Critical | 8h     | Core ERP feature, unblocks billing        |
+| 2 | SHOP-033 | Create ProductsViewModel with CRUD + search            | Critical | 8h     | Pairs with Products page                  |
+| 3 | SHOP-034 | Add/Edit product dialog                                | Critical | 6h     | Completes product CRUD                    |
+| 4 | SHOP-042 | Create IInvoiceRepository + InvoiceRepository          | Critical | 8h     | Foundation for billing persistence        |
+| 5 | SHOP-043 | Create IBillingService + BillingService                 | Critical | 8h     | Unlocks real invoice creation             |
+| 6 | SHOP-044 | Wire BillingViewModel to real service                  | Critical | 6h     | Replaces mock data with live billing      |
+| 7 | SHOP-036 | Create Categories migration                            | High     | 2h     | Product categorization                    |
+| 8 | SHOP-037 | Create Category entity + ICategoryRepository           | High     | 4h     | Category domain model                     |
+| 9 | SHOP-061 | Wire InventoryViewModel to ProductRepository           | High     | 4h     | Replace inventory mock data               |
+| 10| SHOP-017 | User management admin page                             | High     | 12h    | Admin user CRUD UI                        |
 
 ---
 
@@ -1174,11 +1292,11 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 | Category         | Tasks                                                                   | Total Effort |
 |:-----------------|:------------------------------------------------------------------------|:-------------|
-| Auth & Users     | SHOP-015, 016, 012, 013, 014, 023                                      | 16h          |
+| Auth & Users     | ~~SHOP-015, 016, 012, 013, 014, 023~~ ✅                               | ~~16h~~ Done |
 | Products         | SHOP-032, 033, 034                                                      | 22h          |
 | Categories       | SHOP-036, 037, 038, 039                                                 | 12h          |
 | Billing          | SHOP-042, 043, 044, 045                                                 | 24h          |
-| **Phase Total**  |                                                                         | **74h**      |
+| **Phase Total**  |                                                                         | **58h remaining** |
 
 ### Phase 2 — Core ERP Tasks
 
@@ -1202,7 +1320,7 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | Printing/PDF     | SHOP-046, 047, 048                                                      | 28h          |
 | Barcode          | SHOP-049, 050, 051                                                      | 12h          |
 | Expenses         | SHOP-085, 086, 087                                                      | 22h          |
-| Backup           | SHOP-111, 112, 113                                                      | 12h          |
+| Backup           | ~~SHOP-111, 112, 113~~ ✅                                               | ~~12h~~ Done |
 | Audit            | SHOP-114, 115, 116                                                      | 22h          |
 | Permissions      | SHOP-020, 021, 022                                                      | 16h          |
 | User Admin       | SHOP-017, 018, 019                                                      | 18h          |
@@ -1234,4 +1352,4 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 ---
 
-> **Recommended Next Action**: Begin with **SHOP-015** (seed default admin user) and **SHOP-016** (BCrypt upgrade) — these are 2-hour tasks that unblock the entire login system, which is the #1 critical blocker for any production deployment.
+> **Recommended Next Action**: Begin with **SHOP-032** (ProductsPage) and **SHOP-033** (ProductsViewModel) — these are the next critical blockers. Login, session management, and backup are now complete. The Products module unblocks the Billing engine, which is the #1 remaining revenue-generating feature.
