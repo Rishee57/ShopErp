@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/EXE/" />
+
+  <!-- ── New Architecture Projects ──────────────────────────────── -->
+  <Project Path="ShopERP.Shared/ShopERP.Shared.csproj" />
+  <Project Path="ShopERP.Domain/ShopERP.Domain.csproj" />
+  <Project Path="ShopERP.Application/ShopERP.Application.csproj" />
+  <Project Path="ShopERP.Infrastructure/ShopERP.Infrastructure.csproj" />
+  <Project Path="ShopERP.Tests/ShopERP.Tests.csproj" />
+
+  <!-- ── Presentation ───────────────────────────────────────────── -->
+  <Project Path="ShopERP.ViewModels/ShopERP.ViewModels.csproj" Id="ad29af44-5fc4-43d5-9365-d61ad4f8bb02" />
+  <Project Path="ShopERP/ShopERP.csproj" />
+
+  <!-- ── Old Projects (to be deleted after build verification) ─── -->
+  <!-- <Project Path="ShopERP.Common/ShopERP.Common.csproj" Id="d862af4a-b08c-474c-8ddd-480a063a7bd6" /> -->
+  <!-- <Project Path="ShopERP.Data/ShopERP.Data.csproj" /> -->
+  <!-- <Project Path="ShopERP.Helpers/ShopERP.Helpers.csproj" Id="53196b02-6403-4e80-838b-ef9afa90a278" /> -->
+  <!-- <Project Path="ShopERP.Models/ShopERP.Models.csproj" /> -->
+  <!-- <Project Path="ShopERP.Services/ShopERP.Services.csproj" /> -->
+</Solution>

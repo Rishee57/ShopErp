@@ -1,0 +1,112 @@
+<Window x:Class="ShopERP.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:controls="clr-namespace:ShopERP.Controls"
+        xmlns:services="clr-namespace:ShopERP.Application.Services;assembly=ShopERP.Application"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        mc:Ignorable="d"
+        Title="ShopERP"
+        Height="750"
+        Width="1440"
+        MinHeight="600"
+        MinWidth="1200"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.PageBackground}">
+    <DockPanel LastChildFill="True">
+        <controls:StatusBarControl DockPanel.Dock="Bottom"
+                                   DataContext="{Binding}" />
+
+        <controls:HeaderControl DockPanel.Dock="Top"
+                                DataContext="{Binding}" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding SidebarWidth}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Background="{DynamicResource Brush.SidebarBackground}"
+                    BorderBrush="{DynamicResource Brush.Border}"
+                    BorderThickness="0,0,1,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="8,12">
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Dashboard]}"
+                                                         IconKind="ViewDashboard"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Dashboard"
+                                                         IsSelected="{Binding IsDashboardSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Billing]}"
+                                                         IconKind="ReceiptText"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Billing"
+                                                         IsSelected="{Binding IsBillingSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Products]}"
+                                                         IconKind="PackageVariant"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Products"
+                                                         IsSelected="{Binding IsProductsSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Inventory]}"
+                                                         IconKind="Warehouse"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Inventory"
+                                                         IsSelected="{Binding IsInventorySelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Customers]}"
+                                                         IconKind="AccountGroup"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Customers"
+                                                         IsSelected="{Binding IsCustomersSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Suppliers]}"
+                                                         IconKind="TruckDelivery"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Suppliers"
+                                                         IsSelected="{Binding IsSuppliersSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Reports]}"
+                                                         IconKind="ChartLine"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Reports"
+                                                         IsSelected="{Binding IsReportsSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[GST]}"
+                                                         IconKind="FilePercent"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="GST"
+                                                         IsSelected="{Binding IsGstSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Settings]}"
+                                                         IconKind="CogOutline"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="Settings"
+                                                         IsSelected="{Binding IsSettingsSelected}" />
+                        <controls:SidebarMenuItemControl Label="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[License]}"
+                                                         IconKind="License"
+                                                         IsSidebarExpanded="{Binding IsSidebarExpanded}"
+                                                         Command="{Binding NavigateCommand}"
+                                                         CommandParameter="License"
+                                                         IsSelected="{Binding IsLicenseSelected}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="1"
+                    Margin="16"
+                    Padding="16"
+                    CornerRadius="16"
+                    Background="{DynamicResource Brush.Surface}"
+                    BorderBrush="{DynamicResource Brush.Border}"
+                    BorderThickness="1">
+                <ContentControl Content="{Binding CurrentViewModel}" />
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

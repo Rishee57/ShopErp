@@ -1,0 +1,63 @@
+<Application x:Class="ShopERP.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:views="clr-namespace:ShopERP.Views.Pages"
+             xmlns:dialogs="clr-namespace:ShopERP.Views.Dialogs"
+             xmlns:helpers="clr-namespace:ShopERP.Shared.Converters;assembly=ShopERP.Shared"
+             xmlns:viewModels="clr-namespace:ShopERP.ViewModels;assembly=ShopERP.ViewModels"
+>
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <materialDesign:BundledTheme BaseTheme="Light"
+                                             PrimaryColor="LightBlue"
+                                             SecondaryColor="Cyan" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign2.Defaults.xaml" />
+                <ResourceDictionary Source="Themes/Colors.xaml" />
+                <ResourceDictionary Source="Themes/Styles.xaml" />
+                <ResourceDictionary Source="Themes/DataGridStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <helpers:BoolToStringConverter     x:Key="BoolToStringConverter" />
+            <Style TargetType="Window">
+                <Setter Property="FontFamily" Value="Noto Sans Bengali, Hind Siliguri, SolaimanLipi, Segoe UI" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+            </Style>
+            <Style TargetType="UserControl">
+                <Setter Property="FontFamily" Value="Noto Sans Bengali, Hind Siliguri, SolaimanLipi, Segoe UI" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+            </Style>
+
+            <DataTemplate DataType="{x:Type viewModels:DashboardViewModel}">
+                <views:DashboardPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:BillingViewModel}">
+                <views:BillingPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:InventoryViewModel}">
+                <views:InventoryPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:ReportsViewModel}">
+                <views:ReportsPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:SettingsViewModel}">
+                <views:SettingsPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:LicenseViewModel}">
+                <views:LicensePage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:PlaceholderPageViewModel}">
+                <views:PlaceholderPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:CustomersViewModel}">
+                <views:CustomersPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:BackupSettingsViewModel}">
+                <views:BackupSettingsPage />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,46 @@
+# .gitignore for .NET projects
+# Build results
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+
+# Rider
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+# Packages folder can be ignored if using PackageReference (since VS2017)
+packages/
+
+# Logs
+*.log
+
+# Others
+*.vspscc
+*.vssscc
+_ReSharper*/
+[Tt]est[Rr]esult*/
+*.dbmdl
+*.bak
+*.backup
+*.swp
+*.tmp
+*.tmp/*
+
+# Local history for Visual Studio
+.localhistory/
+
+# Azure Pipelines
+*.azure-pipelines.yml

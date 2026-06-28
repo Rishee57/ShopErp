@@ -1,0 +1,90 @@
+<UserControl x:Class="ShopERP.Views.Pages.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:ShopERP.Application.Services;assembly=ShopERP.Application"
+             xmlns:controls="clr-namespace:ShopERP.Controls"
+             
+             >
+    
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Dashboard]}"
+                       Style="{StaticResource PageTitleStyle}" />
+
+            <UniformGrid Columns="4"
+                         Margin="0,14,0,0">
+                <controls:KpiCardControl Title="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TodaySales]}"
+                                         Value="{Binding TodaySales}"
+                                         IconKind="CashRegister" />
+                <controls:KpiCardControl Title="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[MonthlySales]}"
+                                         Value="{Binding MonthlySales}"
+                                         IconKind="CalendarMonth" />
+                <controls:KpiCardControl Title="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[PendingPayments]}"
+                                         Value="{Binding PendingPayments}"
+                                         IconKind="CurrencyInr" />
+                <controls:KpiCardControl Title="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[LowStock]}"
+                                         Value="{Binding LowStock}"
+                                         IconKind="AlertOutline" />
+            </UniformGrid>
+
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SalesTrend]}"
+                                   Style="{StaticResource SectionTitleStyle}" />
+                        <Border Height="180"
+                                Margin="0,12,0,0"
+                                CornerRadius="12"
+                                Background="{DynamicResource Brush.Panel}">
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[SalesChartPlaceholder]}"
+                                       Style="{StaticResource CaptionTextStyle}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1"
+                        Margin="14,0,0,0"
+                        Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[QuickActions]}"
+                                   Style="{StaticResource SectionTitleStyle}" />
+                        <Button Margin="0,12,0,0"
+                                Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[CreateInvoice]}" />
+                        <Button Margin="0,8,0,0"
+                                Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[AddCustomer]}" />
+                        <Button Margin="0,8,0,0"
+                                Content="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[OpenReports]}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Margin="0,16,0,0"
+                    Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[RecentInvoices]}"
+                               Style="{StaticResource SectionTitleStyle}" />
+                    <DataGrid Margin="0,12,0,0"
+                              Height="240"
+                              ItemsSource="{Binding RecentInvoices}"
+                              AutoGenerateColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[InvoiceNo]}" Binding="{Binding InvoiceNo}" />
+                            <DataGridTextColumn Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Customer]}" Binding="{Binding Customer}" />
+                            <DataGridTextColumn Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Date]}" Binding="{Binding Date, StringFormat=dd-MMM-yyyy}" />
+                            <DataGridTextColumn Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Amount]}" Binding="{Binding Amount, StringFormat=INR {0:N2}}" />
+                            <DataGridTextColumn Header="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Status]}" Binding="{Binding Status}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

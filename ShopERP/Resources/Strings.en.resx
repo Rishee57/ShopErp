@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Dashboard"><value>Dashboard</value></data>
+  <data name="Billing"><value>Billing</value></data>
+  <data name="Products"><value>Products</value></data>
+  <data name="Inventory"><value>Inventory</value></data>
+  <data name="Customers"><value>Customers</value></data>
+  <data name="Suppliers"><value>Suppliers</value></data>
+  <data name="Reports"><value>Reports</value></data>
+  <data name="GST"><value>GST</value></data>
+  <data name="Settings"><value>Settings</value></data>
+  <data name="License"><value>License</value></data>
+  <data name="TodaySales"><value>Today Sales</value></data>
+  <data name="MonthlySales"><value>Monthly Sales</value></data>
+  <data name="PendingPayments"><value>Pending Payments</value></data>
+  <data name="LowStock"><value>Low Stock</value></data>
+  <data name="SalesTrend"><value>Sales Trend</value></data>
+  <data name="SalesChartPlaceholder"><value>Sales chart placeholder</value></data>
+  <data name="QuickActions"><value>Quick Actions</value></data>
+  <data name="CreateInvoice"><value>Create Invoice</value></data>
+  <data name="AddCustomer"><value>Add Customer</value></data>
+  <data name="OpenReports"><value>Open Reports</value></data>
+  <data name="RecentInvoices"><value>Recent Invoices</value></data>
+  <data name="InvoiceNo"><value>Invoice No</value></data>
+  <data name="Customer"><value>Customer</value></data>
+  <data name="Date"><value>Date</value></data>
+  <data name="Amount"><value>Amount</value></data>
+  <data name="Status"><value>Status</value></data>
+  <data name="Code"><value>Code</value></data>
+  <data name="Product"><value>Product</value></data>
+  <data name="Qty"><value>Qty</value></data>
+  <data name="Price"><value>Price</value></data>
+  <data name="GSTPercent"><value>GST %</value></data>
+  <data name="Total"><value>Total</value></data>
+  <data name="Summary"><value>Summary</value></data>
+  <data name="SubTotal"><value>Sub Total</value></data>
+  <data name="GstTotal"><value>GST Total</value></data>
+  <data name="GrandTotal"><value>Grand Total</value></data>
+  <data name="Save"><value>Save</value></data>
+  <data name="Print"><value>Print</value></data>
+  <data name="Cancel"><value>Cancel</value></data>
+  <data name="Clear"><value>Clear</value></data>
+  <data name="Search"><value>Search</value></data>
+  <data name="SearchHint"><value>Search invoices, customers, products...</value></data>
+  <data name="AddStock"><value>Add Stock</value></data>
+  <data name="PurchaseEntry"><value>Purchase Entry</value></data>
+  <data name="Category"><value>Category</value></data>
+  <data name="CurrentStock"><value>Current Stock</value></data>
+  <data name="ReorderLevel"><value>Reorder Level</value></data>
+  <data name="DailySales"><value>Daily Sales</value></data>
+  <data name="MonthlyProfit"><value>Monthly Profit</value></data>
+  <data name="StockReport"><value>Stock Report</value></data>
+  <data name="GstSummary"><value>GST Summary</value></data>
+  <data name="LicenseManagement"><value>License Management</value></data>
+  <data name="LicenseKey"><value>License Key</value></data>
+  <data name="ExpiryDate"><value>Expiry Date</value></data>
+  <data name="DeviceId"><value>Device ID</value></data>
+  <data name="Activate"><value>Activate</value></data>
+  <data name="CompanyProfile"><value>Company Profile</value></data>
+  <data name="GstNumber"><value>GST Number</value></data>
+  <data name="PrinterSetup"><value>Printer Setup</value></data>
+  <data name="ThemeDarkMode"><value>Theme (Dark Mode)</value></data>
+  <data name="EnableDarkMode"><value>Enable Dark Mode</value></data>
+  <data name="BackupPath"><value>Backup Path</value></data>
+  <data name="LicenseInfo"><value>License Info</value></data>
+  <data name="Language"><value>Language</value></data>
+  <data name="English"><value>English</value></data>
+  <data name="Bangla"><value>বাংলা</value></data>
+  <data name="LocalizationReady"><value>Localization and Bengali reporting support are enabled.</value></data>
+  <data name="Invoice"><value>Invoice</value></data>
+  <data name="SystemReady"><value>System Ready</value></data>
+  <data name="Build"><value>Build</value></data>
+</root>

@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShopERP.Helpers\ShopERP.Helpers.csproj" />
+    <ProjectReference Include="..\ShopERP.Services\ShopERP.Services.csproj" />
+    <ProjectReference Include="..\ShopERP.ViewModels\ShopERP.ViewModels.csproj" />
+  </ItemGroup>
+
+</Project>

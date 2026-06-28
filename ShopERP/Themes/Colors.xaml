@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="Color.PageBackground">#FFF4F8FC</Color>
+    <Color x:Key="Color.Surface">#FFFFFFFF</Color>
+    <Color x:Key="Color.Panel">#FFEAF2FB</Color>
+    <Color x:Key="Color.Border">#FFD9E4F0</Color>
+    <Color x:Key="Color.Sidebar">#FFF8FBFF</Color>
+    <Color x:Key="Color.AccentSoft">#FFDBEEFF</Color>
+    <Color x:Key="Color.AccentStrong">#FF1565C0</Color>
+    <Color x:Key="Color.Caption">#FF6E7D91</Color>
+
+    <SolidColorBrush x:Key="Brush.PageBackground" Color="{StaticResource Color.PageBackground}" />
+    <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />
+    <SolidColorBrush x:Key="Brush.Panel" Color="{StaticResource Color.Panel}" />
+    <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Color.Border}" />
+    <SolidColorBrush x:Key="Brush.SidebarBackground" Color="{StaticResource Color.Sidebar}" />
+    <SolidColorBrush x:Key="Brush.AccentSoft" Color="{StaticResource Color.AccentSoft}" />
+    <SolidColorBrush x:Key="Brush.AccentStrong" Color="{StaticResource Color.AccentStrong}" />
+    <SolidColorBrush x:Key="Brush.Caption" Color="{StaticResource Color.Caption}" />
+</ResourceDictionary>

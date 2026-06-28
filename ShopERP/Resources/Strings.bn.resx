@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Dashboard"><value>ড্যাশবোর্ড</value></data>
+  <data name="Billing"><value>বিলিং</value></data>
+  <data name="Products"><value>পণ্য</value></data>
+  <data name="Inventory"><value>স্টক</value></data>
+  <data name="Customers"><value>গ্রাহক</value></data>
+  <data name="Suppliers"><value>সরবরাহকারী</value></data>
+  <data name="Reports"><value>রিপোর্ট</value></data>
+  <data name="GST"><value>জিএসটি</value></data>
+  <data name="Settings"><value>সেটিংস</value></data>
+  <data name="License"><value>লাইসেন্স</value></data>
+  <data name="TodaySales"><value>আজকের বিক্রয়</value></data>
+  <data name="MonthlySales"><value>মাসিক বিক্রয়</value></data>
+  <data name="PendingPayments"><value>বকেয়া পেমেন্ট</value></data>
+  <data name="LowStock"><value>কম স্টক</value></data>
+  <data name="SalesTrend"><value>বিক্রয় প্রবণতা</value></data>
+  <data name="SalesChartPlaceholder"><value>বিক্রয় চার্ট প্লেসহোল্ডার</value></data>
+  <data name="QuickActions"><value>দ্রুত কাজ</value></data>
+  <data name="CreateInvoice"><value>চালান তৈরি</value></data>
+  <data name="AddCustomer"><value>গ্রাহক যোগ করুন</value></data>
+  <data name="OpenReports"><value>রিপোর্ট খুলুন</value></data>
+  <data name="RecentInvoices"><value>সাম্প্রতিক চালান</value></data>
+  <data name="InvoiceNo"><value>চালান নং</value></data>
+  <data name="Customer"><value>গ্রাহক</value></data>
+  <data name="Date"><value>তারিখ</value></data>
+  <data name="Amount"><value>পরিমাণ</value></data>
+  <data name="Status"><value>স্ট্যাটাস</value></data>
+  <data name="Code"><value>কোড</value></data>
+  <data name="Product"><value>পণ্য</value></data>
+  <data name="Qty"><value>পরিমাণ</value></data>
+  <data name="Price"><value>দর</value></data>
+  <data name="GSTPercent"><value>জিএসটি %</value></data>
+  <data name="Total"><value>মোট</value></data>
+  <data name="Summary"><value>সারাংশ</value></data>
+  <data name="SubTotal"><value>উপ-মোট</value></data>
+  <data name="GstTotal"><value>জিএসটি মোট</value></data>
+  <data name="GrandTotal"><value>সর্বমোট</value></data>
+  <data name="Save"><value>সংরক্ষণ</value></data>
+  <data name="Print"><value>প্রিন্ট</value></data>
+  <data name="Cancel"><value>বাতিল</value></data>
+  <data name="Clear"><value>পরিষ্কার</value></data>
+  <data name="Search"><value>অনুসন্ধান</value></data>
+  <data name="SearchHint"><value>চালান, গ্রাহক, পণ্য অনুসন্ধান করুন...</value></data>
+  <data name="AddStock"><value>স্টক যোগ করুন</value></data>
+  <data name="PurchaseEntry"><value>ক্রয় এন্ট্রি</value></data>
+  <data name="Category"><value>ক্যাটাগরি</value></data>
+  <data name="CurrentStock"><value>বর্তমান স্টক</value></data>
+  <data name="ReorderLevel"><value>রি-অর্ডার লেভেল</value></data>
+  <data name="DailySales"><value>দৈনিক বিক্রয়</value></data>
+  <data name="MonthlyProfit"><value>মাসিক মুনাফা</value></data>
+  <data name="StockReport"><value>স্টক রিপোর্ট</value></data>
+  <data name="GstSummary"><value>জিএসটি সারাংশ</value></data>
+  <data name="LicenseManagement"><value>লাইসেন্স ব্যবস্থাপনা</value></data>
+  <data name="LicenseKey"><value>লাইসেন্স কী</value></data>
+  <data name="ExpiryDate"><value>মেয়াদ শেষ</value></data>
+  <data name="DeviceId"><value>ডিভাইস আইডি</value></data>
+  <data name="Activate"><value>সক্রিয় করুন</value></data>
+  <data name="CompanyProfile"><value>কোম্পানি প্রোফাইল</value></data>
+  <data name="GstNumber"><value>জিএসটি নম্বর</value></data>
+  <data name="PrinterSetup"><value>প্রিন্টার সেটআপ</value></data>
+  <data name="ThemeDarkMode"><value>থিম (ডার্ক মোড)</value></data>
+  <data name="EnableDarkMode"><value>ডার্ক মোড চালু করুন</value></data>
+  <data name="BackupPath"><value>ব্যাকআপ পাথ</value></data>
+  <data name="LicenseInfo"><value>লাইসেন্স তথ্য</value></data>
+  <data name="Language"><value>ভাষা</value></data>
+  <data name="English"><value>English</value></data>
+  <data name="Bangla"><value>বাংলা</value></data>
+  <data name="LocalizationReady"><value>লোকালাইজেশন এবং বাংলা রিপোর্টিং সাপোর্ট চালু আছে।</value></data>
+  <data name="Invoice"><value>চালান</value></data>
+  <data name="SystemReady"><value>সিস্টেম প্রস্তুত</value></data>
+  <data name="Build"><value>বিল্ড</value></data>
+</root>
