@@ -9,6 +9,7 @@ using ShopERP.Application.Interfaces;
 using ShopERP.Application.Services;
 using ShopERP.Infrastructure.Bootstrap;
 using ShopERP.Infrastructure.Database;
+using ShopERP.Services;
 using ShopERP.Shared.Constants;
 using ShopERP.ViewModels;
 using ShopERP.ViewModels.Navigation;
@@ -45,12 +46,17 @@ public partial class App : global::System.Windows.Application
         services.AddInfrastructure(AppConstants.ConnectionString);
         services.AddApplication();
 
+        // Theme service — singleton so dark/light mode is consistent app-wide
+        services.AddSingleton<IThemeService, ThemeService>();
+
         // Navigation (ViewModel-layer concern)
         services.AddSingleton<INavigationService, NavigationService>();
 
         // ViewModels — Transient so each navigation creates a fresh instance
         services.AddTransient<MainViewModel>();
         services.AddTransient<LoginViewModel>();
+        services.AddTransient<RegisterViewModel>();
+        services.AddTransient<ForgotPasswordViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<BillingViewModel>();
         services.AddTransient<InventoryViewModel>();
@@ -59,6 +65,7 @@ public partial class App : global::System.Windows.Application
         services.AddTransient<LicenseViewModel>();
         services.AddTransient<PlaceholderPageViewModel>();
         services.AddTransient<CustomersViewModel>();
+        services.AddTransient<ProductsViewModel>();
         services.AddTransient<BackupSettingsViewModel>();
 
         _services = services.BuildServiceProvider();
@@ -68,6 +75,11 @@ public partial class App : global::System.Windows.Application
         var localization = _services.GetRequiredService<ILocalizationService>();
         localization.Initialize();
         WriteStartupLog($"Localization initialized: {localization.CurrentCulture.Name}");
+
+        // ── 2b. Initialize theme (dark / light) ──────────────────────────────
+        var theme = _services.GetRequiredService<IThemeService>();
+        theme.Initialize();
+        WriteStartupLog($"Theme initialized: {(theme.IsDarkMode ? "Dark" : "Light")}");
 
         // ── 3. Initialize database ────────────────────────────────────────────
         try
@@ -83,6 +95,16 @@ public partial class App : global::System.Windows.Application
         }
 
         // ── 4. Show LoginWindow → on success → MainWindow ────────────────────
+        ShowLoginWindow();
+
+        base.OnStartup(e);
+        WriteStartupLog("OnStartup completed — LoginWindow shown.");
+    }
+
+    // ── Window Navigation Helpers ─────────────────────────────────────────────
+
+    private void ShowLoginWindow()
+    {
         var loginVm = _services.GetRequiredService<LoginViewModel>();
         var loginWindow = new Views.LoginWindow { DataContext = loginVm };
 
@@ -91,14 +113,64 @@ public partial class App : global::System.Windows.Application
             WriteStartupLog($"Login successful — user: {loginVm.Username}");
             var mainVm = _services.GetRequiredService<MainViewModel>();
             var mainWindow = new MainWindow { DataContext = mainVm };
+            mainWindow.Closed += (_, _) => Shutdown();
             mainWindow.Show();
             loginWindow.Close();
         };
 
-        loginWindow.Show();
+        loginVm.CreateAccountRequested += (_, _) =>
+        {
+            ShowRegisterWindow();
+            loginWindow.Close();
+        };
 
-        base.OnStartup(e);
-        WriteStartupLog("OnStartup completed — LoginWindow shown.");
+        loginVm.ForgotPasswordRequested += (_, _) =>
+        {
+            ShowForgotPasswordWindow();
+            loginWindow.Close();
+        };
+
+        loginWindow.Show();
+    }
+
+    private void ShowRegisterWindow()
+    {
+        var registerVm = _services.GetRequiredService<RegisterViewModel>();
+        var registerWindow = new Views.RegisterWindow { DataContext = registerVm };
+
+        registerVm.RegistrationSuccessful += (_, _) =>
+        {
+            ShowLoginWindow();
+            registerWindow.Close();
+        };
+
+        registerVm.BackToLoginRequested += (_, _) =>
+        {
+            ShowLoginWindow();
+            registerWindow.Close();
+        };
+
+        registerWindow.Show();
+    }
+
+    private void ShowForgotPasswordWindow()
+    {
+        var forgotVm = _services.GetRequiredService<ForgotPasswordViewModel>();
+        var forgotWindow = new Views.ForgotPasswordWindow { DataContext = forgotVm };
+
+        forgotVm.PasswordResetSuccessful += (_, _) =>
+        {
+            ShowLoginWindow();
+            forgotWindow.Close();
+        };
+
+        forgotVm.BackToLoginRequested += (_, _) =>
+        {
+            ShowLoginWindow();
+            forgotWindow.Close();
+        };
+
+        forgotWindow.Show();
     }
 
     // ── Global exception handlers ─────────────────────────────────────────────

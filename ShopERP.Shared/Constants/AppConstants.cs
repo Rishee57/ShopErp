@@ -39,7 +39,7 @@ public static class AppConstants
         // TODO: Create OAuth 2.0 Desktop Client credentials in Google Cloud Console
         // Project → APIs & Services → Credentials → Create Credentials → OAuth client ID → Desktop app
         // Replace these placeholders with your actual credentials (or use environment variables)
-        public const string ClientId = "YOUR_CLIENT_ID.apps.googleusercontent.com";
+        public const string ClientId = "YOUR_CLIENT_ID";
         public const string ClientSecret = "YOUR_CLIENT_SECRET";
         public const string RedirectUri = "http://localhost:8890/authorize/";
         public const string DriveBackupFolderName = "ShopERP_Backups";

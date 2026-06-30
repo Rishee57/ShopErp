@@ -7,6 +7,7 @@ namespace ShopERP.ViewModels;
 public sealed class SettingsViewModel : BaseViewModel
 {
     private readonly ILocalizationService _localization;
+    private readonly IThemeService _themeService;
     private bool _isDarkModeEnabled;
     private string _backupPath = @"D:\ERPBackups";
     private LanguageOptionDto? _selectedLanguage;
@@ -16,9 +17,13 @@ public sealed class SettingsViewModel : BaseViewModel
     public string PrinterName  { get; set; } = "Microsoft Print to PDF";
     public string LicenseTier  { get; set; } = "Business Pro";
 
-    public SettingsViewModel(ILocalizationService localization)
+    public SettingsViewModel(ILocalizationService localization, IThemeService themeService)
     {
         _localization = localization;
+        _themeService = themeService;
+
+        // Initialize dark mode toggle from persisted preference
+        _isDarkModeEnabled = _themeService.IsDarkMode;
 
         AvailableLanguages =
         [
@@ -37,7 +42,11 @@ public sealed class SettingsViewModel : BaseViewModel
     public bool IsDarkModeEnabled
     {
         get => _isDarkModeEnabled;
-        set => SetProperty(ref _isDarkModeEnabled, value);
+        set
+        {
+            if (!SetProperty(ref _isDarkModeEnabled, value)) return;
+            _themeService.SetDarkMode(value);
+        }
     }
 
     public string BackupPath
@@ -56,3 +65,4 @@ public sealed class SettingsViewModel : BaseViewModel
         }
     }
 }
+

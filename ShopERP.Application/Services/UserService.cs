@@ -141,7 +141,126 @@ public sealed class UserService : IUserService
         }
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
+    // ── Registration ──────────────────────────────────────────────────────
+
+    public async Task<Result<int>> RegisterUserAsync(RegisterUserDto dto, CancellationToken ct = default)
+    {
+        try
+        {
+            // ── Validate inputs ──────────────────────────────────────────
+            if (string.IsNullOrWhiteSpace(dto.Username))
+                return Result<int>.Failure("Username is required.");
+            if (string.IsNullOrWhiteSpace(dto.FullName))
+                return Result<int>.Failure("Full name is required.");
+            if (string.IsNullOrWhiteSpace(dto.Password))
+                return Result<int>.Failure("Password is required.");
+            if (dto.Password.Length < 6)
+                return Result<int>.Failure("Password must be at least 6 characters.");
+            if (dto.Password != dto.ConfirmPassword)
+                return Result<int>.Failure("Passwords do not match.");
+            if (string.IsNullOrWhiteSpace(dto.SecurityQuestion))
+                return Result<int>.Failure("Security question is required.");
+            if (string.IsNullOrWhiteSpace(dto.SecurityAnswer))
+                return Result<int>.Failure("Security answer is required.");
+
+            // ── Uniqueness checks ────────────────────────────────────────
+            if (await _userRepo.UsernameExistsAsync(dto.Username.Trim(), ct))
+                return Result<int>.Failure($"Username '{dto.Username.Trim()}' is already taken.");
+
+            if (!string.IsNullOrWhiteSpace(dto.Email) &&
+                await _userRepo.EmailExistsAsync(dto.Email.Trim(), ct))
+                return Result<int>.Failure("This email address is already registered.");
+
+            // ── Create user entity ───────────────────────────────────────
+            var user = new User
+            {
+                Username           = dto.Username.Trim(),
+                FullName           = dto.FullName.Trim(),
+                Email              = dto.Email?.Trim(),
+                Phone              = dto.Phone?.Trim(),
+                PasswordHash       = HashPassword(dto.Password),
+                Role               = Domain.Enums.UserRole.Staff,
+                IsActive           = true,
+                SecurityQuestion   = dto.SecurityQuestion,
+                SecurityAnswerHash = HashPassword(dto.SecurityAnswer.Trim().ToLowerInvariant()),
+            };
+
+            var id = await _userRepo.CreateAsync(user, ct);
+            _logger.LogInformation("Registered new user '{Username}' (ID={Id}).", user.Username, id);
+            return Result<int>.Success(id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Registration failed for '{Username}'.", dto.Username);
+            return Result<int>.Failure("Registration failed. Please try again.");
+        }
+    }
+
+    // ── Forgot Password ─────────────────────────────────────────────────
+
+    public async Task<Result<string>> GetSecurityQuestionAsync(string username, CancellationToken ct = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(username))
+                return Result<string>.Failure("Username is required.");
+
+            var question = await _userRepo.GetSecurityQuestionByUsernameAsync(username.Trim(), ct);
+            if (string.IsNullOrWhiteSpace(question))
+                return Result<string>.Failure("Account not found or no security question configured.");
+
+            return Result<string>.Success(question);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve security question for '{Username}'.", username);
+            return Result<string>.Failure("Failed to retrieve security question.");
+        }
+    }
+
+    public async Task<Result> ResetPasswordAsync(ResetPasswordDto dto, CancellationToken ct = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(dto.Username))
+                return Result.Failure("Username is required.");
+            if (string.IsNullOrWhiteSpace(dto.SecurityAnswer))
+                return Result.Failure("Security answer is required.");
+            if (string.IsNullOrWhiteSpace(dto.NewPassword))
+                return Result.Failure("New password is required.");
+            if (dto.NewPassword.Length < 6)
+                return Result.Failure("Password must be at least 6 characters.");
+            if (dto.NewPassword != dto.ConfirmNewPassword)
+                return Result.Failure("Passwords do not match.");
+
+            var user = await _userRepo.GetByUsernameIncludeInactiveAsync(dto.Username.Trim(), ct);
+            if (user is null)
+                return Result.Failure("Account not found.");
+
+            if (string.IsNullOrWhiteSpace(user.SecurityAnswerHash))
+                return Result.Failure("No security question configured for this account.");
+
+            // Verify the security answer
+            if (!VerifyPassword(dto.SecurityAnswer.Trim().ToLowerInvariant(), user.SecurityAnswerHash))
+                return Result.Failure("Incorrect security answer.");
+
+            // Update password
+            var newHash = HashPassword(dto.NewPassword);
+            var updated = await _userRepo.UpdatePasswordAsync(user.Id, newHash, ct);
+            if (!updated)
+                return Result.Failure("Failed to update password.");
+
+            _logger.LogInformation("Password reset successful for user '{Username}'.", dto.Username);
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Password reset failed for '{Username}'.", dto.Username);
+            return Result.Failure("Password reset failed. Please try again.");
+        }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────
 
     private static UserDto MapToDto(User u) => new()
     {

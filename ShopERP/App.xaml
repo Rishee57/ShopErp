@@ -6,6 +6,7 @@
              xmlns:dialogs="clr-namespace:ShopERP.Views.Dialogs"
              xmlns:helpers="clr-namespace:ShopERP.Shared.Converters;assembly=ShopERP.Shared"
              xmlns:viewModels="clr-namespace:ShopERP.ViewModels;assembly=ShopERP.ViewModels"
+             ShutdownMode="OnExplicitShutdown"
 >
     <Application.Resources>
         <ResourceDictionary>
@@ -20,6 +21,7 @@
             </ResourceDictionary.MergedDictionaries>
             <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
             <helpers:BoolToStringConverter     x:Key="BoolToStringConverter" />
+            <helpers:InverseBoolConverter      x:Key="InverseBoolConverter" />
             <Style TargetType="Window">
                 <Setter Property="FontFamily" Value="Noto Sans Bengali, Hind Siliguri, SolaimanLipi, Segoe UI" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
@@ -54,6 +56,9 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type viewModels:CustomersViewModel}">
                 <views:CustomersPage />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModels:ProductsViewModel}">
+                <views:ProductsPage />
             </DataTemplate>
             <DataTemplate DataType="{x:Type viewModels:BackupSettingsViewModel}">
                 <views:BackupSettingsPage />

@@ -39,6 +39,14 @@ _ReSharper*/
 *.tmp
 *.tmp/*
 
+# Visual Studio
+.vs/
+
+# Archives and build outputs
+*.zip
+*.rar
+EXE/
+
 # Local history for Visual Studio
 .localhistory/
 

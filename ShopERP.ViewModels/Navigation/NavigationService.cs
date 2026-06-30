@@ -25,7 +25,7 @@ public sealed class NavigationService : INavigationService
         "License"        => (BaseViewModel)_serviceProvider.GetService(typeof(LicenseViewModel))!,
         "Customers"      => (BaseViewModel)_serviceProvider.GetService(typeof(CustomersViewModel))!,
         "BackupSettings" => (BaseViewModel)_serviceProvider.GetService(typeof(BackupSettingsViewModel))!,
-        "Products"       => new PlaceholderPageViewModel("Products",  "Catalog and SKU master management."),
+        "Products"       => (BaseViewModel)_serviceProvider.GetService(typeof(ProductsViewModel))!,
         "Suppliers"      => new PlaceholderPageViewModel("Suppliers", "Vendor profiles and payable workflows."),
         "GST"            => new PlaceholderPageViewModel("GST",       "GST rates, filings, and reconciliation."),
         _                => (BaseViewModel)_serviceProvider.GetService(typeof(DashboardViewModel))!

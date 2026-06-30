@@ -57,7 +57,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock FontSize="12" Foreground="#78909C">
+                        <TextBlock FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Text" Value="{Binding GoogleAccountEmail}"/>
@@ -108,17 +108,17 @@
                             <TextBlock Text="Backup Now" FontSize="14" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <materialDesign:PackIcon Kind="ClockOutline" Width="14" Height="14"
-                                                         Foreground="#78909C" VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center"
                                                          Margin="0,0,6,0"/>
                                 <TextBlock Text="{Binding LastBackupTime, StringFormat='Last: {0}'}"
-                                           FontSize="12" Foreground="#78909C" VerticalAlignment="Center"/>
+                                           FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                 <materialDesign:PackIcon Kind="Harddisk" Width="14" Height="14"
-                                                         Foreground="#78909C" VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center"
                                                          Margin="0,0,6,0"/>
                                 <TextBlock Text="{Binding LastBackupSize, StringFormat='Size: {0}'}"
-                                           FontSize="12" Foreground="#78909C" VerticalAlignment="Center"/>
+                                           FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -202,7 +202,7 @@
                             <TextBlock Text="Keep backups"
                                        FontSize="13"/>
                             <TextBlock Text="{Binding RetentionCount, StringFormat='Latest {0} backups will be kept'}"
-                                       FontSize="11" Foreground="#90A4AE"/>
+                                       FontSize="11" Foreground="{DynamicResource Brush.Caption}"/>
                         </StackPanel>
                         <Slider Grid.Column="1"
                                 Value="{Binding RetentionCount}"
@@ -257,7 +257,7 @@
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="Medium"/>
-                                            <TextBlock FontSize="11" Foreground="#90A4AE">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource Brush.Caption}">
                                                 <Run Text="{Binding BackupDate, StringFormat='{}{0:dd MMM yyyy, hh:mm tt}', Mode=OneWay}"/>
                                                 <Run Text=" · "/>
                                                 <Run Text="{Binding FormattedSize, Mode=OneWay}"/>
@@ -306,7 +306,7 @@
 
                     <!-- Empty state -->
                     <TextBlock Text="No backups yet. Tap 'Back Up' to create your first backup."
-                               FontSize="12" Foreground="#B0BEC5"
+                               FontSize="12" Foreground="{DynamicResource Brush.Caption}"
                                HorizontalAlignment="Center"
                                Margin="0,16,0,8">
                         <TextBlock.Style>

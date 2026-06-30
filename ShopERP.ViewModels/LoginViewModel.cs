@@ -33,6 +33,7 @@ public sealed class LoginViewModel : BaseViewModel
         LoginCommand                   = new RelayCommand(async _ => await ExecuteLoginAsync(), _ => CanLogin);
         GoogleSignInCommand            = new RelayCommand(async _ => await ExecuteGoogleSignInAsync(), _ => !IsLoading);
         ForgotPasswordCommand          = new RelayCommand(_ => ExecuteForgotPassword());
+        CreateAccountCommand           = new RelayCommand(_ => CreateAccountRequested?.Invoke(this, EventArgs.Empty));
         ExitCommand                    = new RelayCommand(_ => System.Windows.Application.Current.Shutdown());
         TogglePasswordVisibilityCommand = new RelayCommand(_ => IsPasswordVisible = !IsPasswordVisible);
 
@@ -43,6 +44,12 @@ public sealed class LoginViewModel : BaseViewModel
 
     /// <summary>Raised when login succeeds; App.xaml.cs listens to close LoginWindow and show MainWindow.</summary>
     public event EventHandler? LoginSuccessful;
+
+    /// <summary>Raised when user clicks "Create Account" to navigate to the registration window.</summary>
+    public event EventHandler? CreateAccountRequested;
+
+    /// <summary>Raised when user clicks "Forgot Password" to navigate to the reset window.</summary>
+    public event EventHandler? ForgotPasswordRequested;
 
     // ── Properties ────────────────────────────────────────────────────────────
 
@@ -98,6 +105,7 @@ public sealed class LoginViewModel : BaseViewModel
     public ICommand LoginCommand { get; }
     public ICommand GoogleSignInCommand { get; }
     public ICommand ForgotPasswordCommand { get; }
+    public ICommand CreateAccountCommand { get; }
     public ICommand ExitCommand { get; }
     public ICommand TogglePasswordVisibilityCommand { get; }
 
@@ -185,8 +193,7 @@ public sealed class LoginViewModel : BaseViewModel
 
     private void ExecuteForgotPassword()
     {
-        StatusMessage = "Contact your administrator to reset your password.";
-        StatusColor = "#FF9800";
+        ForgotPasswordRequested?.Invoke(this, EventArgs.Empty);
     }
 
     // ── Remember Me ──────────────────────────────────────────────────────────

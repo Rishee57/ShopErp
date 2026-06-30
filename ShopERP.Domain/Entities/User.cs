@@ -18,4 +18,8 @@ public sealed class User
     public string? GoogleUserId { get; set; }
     public string? GoogleEmail { get; set; }
     public string? ProfilePictureUrl { get; set; }
+
+    // ── Security Question (for offline password reset) ────────────────────
+    public string? SecurityQuestion { get; set; }
+    public string? SecurityAnswerHash { get; set; }
 }

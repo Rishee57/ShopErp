@@ -44,15 +44,15 @@ graph TD
 
 The solution is divided into the following projects (as referenced in `ShopERP.slnx`):
 
-| Project                    | Target Framework        | Primary Responsibility                                                    | Key Elements                                                  |
-| :------------------------- | :---------------------  | :-----------------------------------------------------------------------  | :------------------------------------------------------------ |
-| **ShopERP**                | `net8.0-windows`        | **Presentation Layer**: WPF Windows, Pages, Controls, resources, startup. | `App.xaml.cs`, `MainWindow.xaml`, custom UserControls.        |
-| **ShopERP.ViewModels**     | `net8.0-windows`        | **Application UI Logic**: ViewModels coordinating user UI interactions.   | Bindable properties, command handling, navigation flow.       |
-| **ShopERP.Application**    | `net8.0-windows7.0`     | **Use Case / Business Logic**: Services, DTOs, interface contracts.       | `IUserService`, `CustomerService`, DTO definitions.           |
-| **ShopERP.Domain**         | `net8.0`                | **Core Domain Entities**: Contains entities, enums, repository contracts. | `User.cs`, `Product.cs`, `IUserRepository.cs`.                |
-| **ShopERP.Infrastructure** | `net8.0-windows`        | **Data & External Concerns**: DB initialization, SQLite repos.            | `ConnectionFactory.cs`, `UserRepository.cs`.                  |
-| **ShopERP.Shared**         | `net8.0-windows`        | **Cross-Cutting Concerns**: Mvvm helpers, result wrapper, utilities.      | `BaseViewModel.cs`, `Result.cs`, `RelayCommand.cs`.           |
-| **ShopERP.Tests**          | `net8.0-windows`        | **Testing Suite**: Unit tests validating services and repositories.       | Unit tests for services and domain rules.                     |
+| Project                    | Target Framework        | Primary Responsibility                                                    | Key Elements                                                               |
+| :------------------------- | :---------------------  | :-----------------------------------------------------------------------  | :------------------------------------------------------------------------- |
+| **ShopERP**                | `net8.0-windows`        | **Presentation Layer**: WPF Windows, Pages, Controls, resources, startup. | `App.xaml.cs`, `MainWindow.xaml`, custom UserControls, `ThemeService`.     |
+| **ShopERP.ViewModels**     | `net8.0-windows`        | **Application UI Logic**: ViewModels coordinating user UI interactions.   | Bindable properties, command handling, navigation flow.                    |
+| **ShopERP.Application**    | `net8.0-windows7.0`     | **Use Case / Business Logic**: Services, DTOs, interface contracts.       | `IUserService`, `IThemeService`, `CustomerService`, DTO definitions.       |
+| **ShopERP.Domain**         | `net8.0`                | **Core Domain Entities**: Contains entities, enums, repository contracts. | `User.cs`, `Product.cs`, `IUserRepository.cs`.                             |
+| **ShopERP.Infrastructure** | `net8.0-windows`        | **Data & External Concerns**: DB initialization, SQLite repos.            | `ConnectionFactory.cs`, `UserRepository.cs`.                               |
+| **ShopERP.Shared**         | `net8.0-windows`        | **Cross-Cutting Concerns**: Mvvm helpers, result wrapper, preferences.    | `BaseViewModel.cs`, `Result.cs`, `UserPreferencesStore.cs`.                |
+| **ShopERP.Tests**          | `net8.0-windows`        | **Testing Suite**: Unit tests validating services and repositories.       | Unit tests for services and domain rules.                                  |
 
 ---
 
@@ -107,6 +107,7 @@ sequenceDiagram
     actor User as Desktop User
     participant App as ShopERP.App (App.xaml.cs)
     participant Loc as LocalizationService
+    participant Theme as ThemeService
     participant DBInit as DatabaseInitializer
     participant LoginWin as LoginWindow
     participant LoginVM as LoginViewModel
@@ -114,8 +115,10 @@ sequenceDiagram
 
     User->>App: Launch Desktop Application
     App->>App: Register Global Exception Handlers
-    App->>App: Configure DI (Services, Repos, ViewModels)
+    App->>App: Configure DI (Services, Repos, ViewModels, ThemeService)
     App->>Loc: Initialize Language & Culture Localizations
+    App->>Theme: Initialize() — load saved dark/light preference
+    Theme->>Theme: Apply MaterialDesign BaseTheme + custom brushes
     App->>DBInit: Trigger SQLite Initialization (InitializeAsync)
     DBInit->>DBInit: Execute WAL + PRAGMAs + 11 Migrations
     DBInit->>DBInit: Seed default admin user (BCrypt hash)

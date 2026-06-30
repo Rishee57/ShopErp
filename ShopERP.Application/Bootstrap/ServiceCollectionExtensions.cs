@@ -16,6 +16,8 @@ public static class ApplicationServiceExtensions
 
         // Transient — fresh instance per operation
         services.AddTransient<IUserService, UserService>();
+        services.AddTransient<ICustomerService, CustomerService>();
+        services.AddTransient<IProductService, ProductService>();
         services.AddTransient<IGoogleAuthService, GoogleAuthService>();
         services.AddTransient<IGoogleDriveBackupService, GoogleDriveBackupService>();
         services.AddTransient<IBackupService, BackupService>();

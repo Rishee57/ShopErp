@@ -129,6 +129,79 @@ public sealed class ProductRepository : IProductRepository
         return await cmd.ExecuteNonQueryAsync(ct) > 0;
     }
 
+    public async Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
+        string searchQuery, int page, int pageSize, CancellationToken ct = default)
+    {
+        using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        var where = string.IsNullOrWhiteSpace(searchQuery) ? "IsActive = 1" : """
+            IsActive = 1 AND
+            (Name     LIKE @q OR
+             Sku      LIKE @q OR
+             Category LIKE @q)
+            """;
+
+        // Count
+        using var countCmd = conn.CreateCommand();
+        countCmd.CommandText = $"SELECT COUNT(1) FROM Products WHERE {where};";
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+            countCmd.Parameters.AddWithValue("@q", $"%{searchQuery}%");
+        var total = Convert.ToInt32(await countCmd.ExecuteScalarAsync(ct));
+
+        // Data
+        using var dataCmd = conn.CreateCommand();
+        dataCmd.CommandText = $"""
+            SELECT * FROM Products
+            WHERE {where}
+            ORDER BY Name
+            LIMIT @ps OFFSET @off;
+            """;
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+            dataCmd.Parameters.AddWithValue("@q", $"%{searchQuery}%");
+        dataCmd.Parameters.AddWithValue("@ps",  pageSize);
+        dataCmd.Parameters.AddWithValue("@off", (page - 1) * pageSize);
+
+        var list = new List<Product>();
+        using var r = await dataCmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) list.Add(Map(r));
+
+        return (list.AsReadOnly(), total);
+    }
+
+    public async Task<ProductStats> GetStatsAsync(CancellationToken ct = default)
+    {
+        using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        static async Task<T> Scalar<T>(SqliteConnection conn, string sql, CancellationToken ct)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            var result = await cmd.ExecuteScalarAsync(ct);
+            return (T)Convert.ChangeType(result ?? 0, typeof(T));
+        }
+
+        var total    = await Scalar<int>(conn, "SELECT COUNT(*) FROM Products;", ct);
+        var active   = await Scalar<int>(conn, "SELECT COUNT(*) FROM Products WHERE IsActive=1;", ct);
+        var lowStock = await Scalar<int>(conn, "SELECT COUNT(*) FROM Products WHERE IsActive=1 AND CurrentStock<=ReorderLevel;", ct);
+        var newMonth = await Scalar<int>(conn,
+            "SELECT COUNT(*) FROM Products WHERE strftime('%Y-%m',CreatedAt)=strftime('%Y-%m','now','localtime');", ct);
+
+        return new ProductStats(total, active, lowStock, newMonth);
+    }
+
+    public async Task<bool> SkuExistsAsync(string sku, int excludeId = 0, CancellationToken ct = default)
+    {
+        using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(ct);
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(1) FROM Products WHERE Sku=@sku AND Id<>@ex;";
+        cmd.Parameters.AddWithValue("@sku", sku);
+        cmd.Parameters.AddWithValue("@ex",  excludeId);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) > 0;
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     private async Task<IReadOnlyList<Product>> QueryListAsync(string sql, CancellationToken ct)

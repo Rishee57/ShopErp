@@ -1,10 +1,9 @@
 using System.Globalization;
-using System.IO;
 using System.Reflection;
 using System.Resources;
-using System.Text.Json;
 using ShopERP.Application.Interfaces;
 using ShopERP.Shared.Mvvm;
+using ShopERP.Shared.Settings;
 
 namespace ShopERP.Application.Services;
 
@@ -25,11 +24,6 @@ public sealed class LocalizationService : BaseViewModel, ILocalizationService
 
     private static readonly ResourceManager ResourceManager =
         new("ShopERP.Resources.Strings", Assembly.Load("ShopERP.UI"));
-
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ShopERP",
-        "user-preferences.json");
 
     private CultureInfo _currentCulture = CultureInfo.GetCultureInfo(DefaultCulture);
 
@@ -62,31 +56,15 @@ public sealed class LocalizationService : BaseViewModel, ILocalizationService
         OnPropertyChanged(string.Empty);
 
         if (shouldPersist)
-            SaveLanguage(code);
+            UserPreferencesStore.Save(p => p.Language = code);
     }
 
     private static string Normalize(string? code) =>
         code?.StartsWith("bn", StringComparison.OrdinalIgnoreCase) == true ? "bn" : "en";
 
-    private static void SaveLanguage(string code)
-    {
-        var dir = Path.GetDirectoryName(SettingsPath);
-        if (!string.IsNullOrWhiteSpace(dir))
-            Directory.CreateDirectory(dir);
-        File.WriteAllText(SettingsPath,
-            JsonSerializer.Serialize(new Preference { Language = code }));
-    }
-
     private static string LoadSavedLanguage()
     {
-        try
-        {
-            if (!File.Exists(SettingsPath)) return DefaultCulture;
-            var json = File.ReadAllText(SettingsPath);
-            return Normalize(JsonSerializer.Deserialize<Preference>(json)?.Language);
-        }
-        catch { return DefaultCulture; }
+        var prefs = UserPreferencesStore.Load();
+        return Normalize(prefs.Language);
     }
-
-    private sealed class Preference { public string Language { get; set; } = DefaultCulture; }
 }

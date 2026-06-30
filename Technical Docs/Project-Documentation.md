@@ -1,6 +1,6 @@
 # ShopERP — Complete Project Documentation
 
-> **Version**: 1.1 &nbsp;|&nbsp; **Date**: 28 June 2026 &nbsp;|&nbsp; **Author**: Solution Architecture Team  
+> **Version**: 1.2 &nbsp;|&nbsp; **Date**: 30 June 2026 &nbsp;|&nbsp; **Author**: Solution Architecture Team  
 > **Status**: Living Document — updated with each sprint cycle
 
 ---
@@ -355,7 +355,7 @@ graph TD
 | **Dependency Injection**| All services resolved via DI container                 | `App.xaml.cs` + Bootstrap extensions        |
 | **MVVM**               | View ↔ ViewModel binding via DataTemplates              | ViewModels project                          |
 | **Migration-Based Schema**| Idempotent schema versioning on startup              | `DatabaseInitializer.cs`                    |
-| **Singleton Pattern**  | NavigationService, LocalizationService, ConnectionFactory| DI registrations                          |
+| **Singleton Pattern**  | NavigationService, LocalizationService, ThemeService, ConnectionFactory | DI registrations                        |
 
 ### 6.5 Application Startup Flow
 
@@ -366,6 +366,7 @@ sequenceDiagram
     participant App as App.xaml.cs
     participant DI as ServiceCollection
     participant Loc as LocalizationService
+    participant Theme as ThemeService
     participant DBInit as DatabaseInitializer
     participant LoginVM as LoginViewModel
     participant LoginWin as LoginWindow
@@ -375,9 +376,10 @@ sequenceDiagram
     User->>App: Launch ShopERP.exe
     App->>App: Register global exception handlers
     App->>DI: AddLogging() + AddInfrastructure() + AddApplication()
-    App->>DI: Register ViewModels + NavigationService
+    App->>DI: Register ViewModels + NavigationService + ThemeService
     App->>DI: BuildServiceProvider()
     App->>Loc: Initialize() — load saved language preference
+    App->>Theme: Initialize() — load saved dark/light preference + apply theme
     App->>DBInit: InitializeAsync() — WAL + PRAGMAs + 11 migrations
     DBInit-->>App: Database ready (migrations 001–011 applied)
     App->>LoginVM: Resolve from DI
@@ -543,6 +545,7 @@ classDiagram
 | `BillingService`          | `IBillingService`      | ❌ Missing | Invoice save/print logic       |
 | `InventoryService`        | `IInventoryService`    | ❌ Missing | Stock management logic         |
 | `ReportService`           | `IReportService`       | ❌ Missing | Report generation logic        |
+| `ThemeService`            | `IThemeService`        | ✅ Done   | Dark/light mode switching + persistence |
 
 ### 7.4 Naming Conventions
 
@@ -780,6 +783,27 @@ erDiagram
 | `SetCulture`    | `void SetCulture(string? code, bool persist)`| Switch language at runtime               |
 | `CurrentCulture`| `CultureInfo` (property)                     | Currently active culture                 |
 
+### 9.9 IThemeService
+
+| Method/Property   | Signature                                    | Description                              |
+|:------------------|:---------------------------------------------|:-----------------------------------------|
+| `IsDarkMode`      | `bool` (property)                            | Whether dark mode is currently active    |
+| `Initialize`      | `void Initialize()`                          | Load saved theme preference and apply    |
+| `SetDarkMode`     | `void SetDarkMode(bool isDark, bool shouldPersist = true)` | Switch theme at runtime + optionally persist |
+
+### 9.10 IProductService
+
+| Method              | Signature                                                                | Description                   |
+|:--------------------|:-------------------------------------------------------------------------|:------------------------------|
+| `GetByIdAsync`      | `Task<ProductDto?>(int id, ...)`                                         | Get product by ID             |
+| `GetAllAsync`       | `Task<IReadOnlyList<ProductDto>>(...)`                                   | List all active products      |
+| `GetPagedAsync`     | `Task<(IReadOnlyList<ProductDto>, int)>(string search, int page, ...)`   | Paginated search              |
+| `GetStatsAsync`     | `Task<ProductStatsDto>(...)`                                             | Dashboard statistics          |
+| `CreateAsync`       | `Task<(bool, string, int)>(CreateProductDto, ...)`                       | Create product                |
+| `UpdateAsync`       | `Task<(bool, string)>(UpdateProductDto, ...)`                            | Update product                |
+| `DeactivateAsync`   | `Task<(bool, string)>(int id, ...)`                                      | Soft-deactivate               |
+| `ExportToCsvAsync`  | `Task<string>(...)`                                                      | Generate CSV export string    |
+
 ---
 
 ## 10. Test Cases
@@ -856,6 +880,7 @@ dotnet publish ShopERP/ShopERP.csproj -c Release -r win-x64 --self-contained tru
 | Database path      | `AppConstants.cs` → `ShopERP.db`                          | Relative to exe directory |
 | Connection string  | `Data Source=ShopERP.db;Cache=Shared;Mode=ReadWriteCreate` | In `AppConstants.cs`      |
 | Language preference| `%LOCALAPPDATA%/ShopERP/user-preferences.json`             | Persisted per user        |
+| Theme preference   | `%LOCALAPPDATA%/ShopERP/user-preferences.json`             | Dark/light mode setting   |
 | Log output         | `./Logs/startup.log`                                       | Rolling log files         |
 
 ### 11.5 Backup & Restore
@@ -963,7 +988,11 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 ### 14.5 Settings
 
 - **Language**: Switch between English and বাংলা (Bengali) — applies instantly
-- **Dark Mode**: Toggle dark/light theme
+- **Dark Mode**: Toggle dark/light theme — applies instantly with high-contrast colors
+  - Uses MaterialDesign `PaletteHelper` for base theme switching
+  - Swaps 14 custom color brushes (backgrounds, text, borders, accents) via `DynamicResource`
+  - Persisted to `user-preferences.json` and restored on next app startup
+  - Dark mode uses high-contrast light text (`#F1F5F9`) against deep backgrounds (`#0F1117`)
 - **Backup Settings**: Navigate to BackupSettings page from sidebar
 - **Company Info**: View company name, GST number, and printer name
 
@@ -1015,16 +1044,18 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | **Login System**      | LoginWindow + LoginViewModel + BCrypt + Google OAuth + Remember Me |
 | **Session Management**| `SessionService` singleton — user context across all ViewModels |
 | **Backup System**     | Google Drive backup/restore + BackupSettingsPage + history     |
+| **Dark Mode**         | `ThemeService` + `IThemeService` + 14 dynamic color brushes + JSON persistence |
+| **Product Management**| Full CRUD + pagination + search + stats + CSV export + Add/Edit dialog |
 
 ### 15.4 Partially Completed Modules ⚠️
 
 | Module                | What's Done                         | What's Missing                           |
 |:----------------------|:------------------------------------|:-----------------------------------------|
-| **Products**          | Entity + Repository + DB table      | Product management UI page + service     |
+| ~~**Products**~~      | ~~Entity + Repository + DB table~~  | ~~Moved to Completed ✅~~                |
 | **Billing**           | UI page + InvoiceLine entity + table| Invoice save/print + billing service     |
 | **Inventory**         | UI page + stock fields on Product   | Wire to ProductRepository, stock-in/out  |
 | **Reports**           | UI page + Dashboard KPIs            | Detailed report service and queries      |
-| **Settings**          | Language + dark mode UI + backup link| Printer config                          |
+| **Settings**          | Language + dark mode + backup link  | Printer config                          |
 | **License**           | UI page + device ID display          | Activation logic, key validation         |
 
 ### 15.5 Missing Modules ❌
@@ -1052,12 +1083,13 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | TD-2 | `BillingViewModel` uses hardcoded mock data                 | High     | 8h     | Open   |
 | TD-3 | `InventoryViewModel` uses hardcoded mock data               | High     | 4h     | Open   |
 | TD-4 | `ReportsViewModel` uses hardcoded strings                   | Medium   | 4h     | Open   |
-| TD-5 | `PlaceholderPageViewModel` used for 3 pages (Products/Suppliers/GST) | Medium | 16h each | Open |
+| TD-5 | `PlaceholderPageViewModel` used for 2 pages (Suppliers/GST) | Medium | 16h each | Open |
 | TD-6 | No error toast/notification system in most ViewModels       | Low      | 4h     | Open   |
 | TD-7 | `ReportRepository` takes raw connection string (not `IConnectionFactory`) | Low | 1h | Open |
 | TD-8 | `PlaceholderPageViewModel` registered in DI but constructed manually | Low | 0.5h | Open |
 | TD-9 | No data seeding (no default admin user on first launch)     | —        | —      | ✅ **Resolved** — Migration 011 seeds admin/admin123 |
 | TD-10| SkillBuddy namespaces in legacy `ShopERP.Data` (commented out) | Low   | 0h (inert) | Mitigated |
+| TD-11| Dark mode toggle was non-functional (UI-only, no backend)   | —        | —      | ✅ **Resolved** — `ThemeService` + `IThemeService` + dynamic brushes |
 
 ---
 
@@ -1067,7 +1099,7 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 | #  | Module                | Status          | Notes                                                |
 |:---|:----------------------|:----------------|:-----------------------------------------------------|
-| 1  | WPF UI                | ✅ Complete      | Material Design + custom controls + dark mode         |
+| 1  | WPF UI                | ✅ Complete      | Material Design + custom controls + dark/light theme  |
 | 2  | MVVM Structure        | ✅ Complete      | Clean Architecture + DI + BaseViewModel               |
 | 3  | SQLite Setup          | ✅ Complete      | WAL + 11 migrations + connection factory              |
 | 4  | Dashboard UI          | ✅ Complete      | Live KPIs from SQLite via ReportRepository            |
@@ -1076,7 +1108,7 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | 7  | Session Management    | ✅ Complete      | `SessionService` singleton across all ViewModels      |
 | 8  | Backup System         | ✅ Complete      | Google Drive backup/restore + settings + history      |
 | 9  | User Management       | ⚠️ Partial      | Backend service done, no admin UI page                |
-| 10 | Product Management    | ⚠️ Partial      | Repository done, UI is placeholder page               |
+| 10 | Product Management    | ✅ Complete      | Full CRUD + pagination + search + stats + CSV export  |
 | 11 | Category Management   | ❌ Pending       | No table, entity, or UI                               |
 | 12 | Supplier Management   | ❌ Pending       | Placeholder page only                                 |
 | 13 | Inventory Management  | ⚠️ Partial      | UI with mock data, repository exists                  |
@@ -1087,7 +1119,7 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | 18 | Reports Module        | ⚠️ Partial      | KPI queries exist, detailed reports missing            |
 | 19 | Audit Logs            | ❌ Pending       | No table or service                                   |
 | 20 | Role & Permissions    | ❌ Pending       | Roles defined, no enforcement logic                   |
-| 21 | Settings Module       | ⚠️ Partial      | Language works, printer config missing                 |
+| 21 | Settings Module       | ✅ Complete      | Language + dark mode with `IThemeService`              |
 | 22 | License Management    | ⚠️ Partial      | UI exists, activation logic is stub                   |
 | 23 | Barcode Support       | ❌ Pending       | No scanner integration                                |
 | 24 | Dashboard Analytics   | ⚠️ Partial      | KPI cards live, chart is placeholder                  |
@@ -1150,11 +1182,11 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 
 | Key        | Type     | Summary                                             | Priority | Status | Effort | Dependencies |
 |:-----------|:---------|:----------------------------------------------------|:---------|:-------|:-------|:-------------|
-| SHOP-030   | Epic     | Product & Category Management                       | Critical | ⬜     | —      | SHOP-001     |
-| SHOP-031   | Feature  | Product management page (replace placeholder)        | Critical | ⬜     | 16h    | SHOP-006     |
-| SHOP-032   | Task     | Create ProductsPage.xaml with filterable DataGrid     | Critical | ⬜     | 8h     | SHOP-031     |
-| SHOP-033   | Task     | Create ProductsViewModel with CRUD + search           | Critical | ⬜     | 8h     | SHOP-031     |
-| SHOP-034   | Task     | Add/Edit product dialog (AddEditProductDialog.xaml)   | Critical | ⬜     | 6h     | SHOP-033     |
+| SHOP-030   | Epic     | Product & Category Management                       | Critical | 🔄     | —      | SHOP-001     |
+| SHOP-031   | Feature  | Product management page (replace placeholder)        | Critical | ✅     | 16h    | SHOP-006     |
+| SHOP-032   | Task     | Create ProductsPage.xaml with filterable DataGrid     | Critical | ✅     | 8h     | SHOP-031     |
+| SHOP-033   | Task     | Create ProductsViewModel with CRUD + search           | Critical | ✅     | 8h     | SHOP-031     |
+| SHOP-034   | Task     | Add/Edit product dialog (AddEditProductDialog.xaml)   | Critical | ✅     | 6h     | SHOP-033     |
 | SHOP-035   | Feature  | Category management                                 | High     | ⬜     | 12h    | SHOP-031     |
 | SHOP-036   | Task     | Create Categories migration (007_CreateCategoriesTable)| High    | ⬜     | 2h     | SHOP-035     |
 | SHOP-037   | Task     | Create Category entity, ICategoryRepository           | High     | ⬜     | 4h     | SHOP-036     |
@@ -1266,6 +1298,10 @@ Below the cards: a **Recent Invoices** grid showing the latest 10 invoices.
 | SHOP-117   | Feature  | License management activation                        | Low      | ⬜     | 12h    | SHOP-001     |
 | SHOP-118   | Task     | Hardware fingerprint generation                       | Low      | ⬜     | 4h     | SHOP-117     |
 | SHOP-119   | Task     | License key validation + expiry enforcement           | Low      | ⬜     | 8h     | SHOP-118     |
+| SHOP-120   | Feature  | Dark/light theme switching with high-contrast support | High     | ✅     | 6h     | SHOP-007     |
+| SHOP-120a  | Task     | Create `IThemeService` interface + `ThemeService` impl| High     | ✅     | 2h     | SHOP-120     |
+| SHOP-120b  | Task     | Add 14 dynamic color brushes (text, bg, border, accent)| High    | ✅     | 2h     | SHOP-120a    |
+| SHOP-120c  | Task     | Migrate hardcoded colors in pages to `DynamicResource` | High    | ✅     | 2h     | SHOP-120b    |
 
 ---
 

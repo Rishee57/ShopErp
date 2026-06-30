@@ -295,5 +295,10 @@ public sealed class DatabaseInitializer
                 CURRENT_TIMESTAMP
             );
             """),
+
+        ("012_AddSecurityQuestionToUsers", """
+            ALTER TABLE Users ADD COLUMN SecurityQuestion   TEXT;
+            ALTER TABLE Users ADD COLUMN SecurityAnswerHash  TEXT;
+            """),
     ];
 }

@@ -11,4 +11,8 @@ public interface IUserService
     Task<Result<int>> CreateUserAsync(CreateUserDto dto, CancellationToken ct = default);
     Task<Result> UpdateUserAsync(UserDto dto, CancellationToken ct = default);
     Task<Result> DeactivateUserAsync(int id, CancellationToken ct = default);
+    Task<Result<int>> RegisterUserAsync(RegisterUserDto dto, CancellationToken ct = default);
+    Task<Result<string>> GetSecurityQuestionAsync(string username, CancellationToken ct = default);
+    Task<Result> ResetPasswordAsync(ResetPasswordDto dto, CancellationToken ct = default);
 }
+

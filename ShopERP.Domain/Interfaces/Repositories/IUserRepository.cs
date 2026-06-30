@@ -15,4 +15,8 @@ public interface IUserRepository
     Task<bool> DeactivateAsync(int id, CancellationToken ct = default);
     Task<bool> UsernameExistsAsync(string username, CancellationToken ct = default);
     Task<bool> UpdateLastLoginAsync(int userId, CancellationToken ct = default);
+    Task<bool> EmailExistsAsync(string email, CancellationToken ct = default);
+    Task<bool> UpdatePasswordAsync(int userId, string newPasswordHash, CancellationToken ct = default);
+    Task<string?> GetSecurityQuestionByUsernameAsync(string username, CancellationToken ct = default);
+    Task<User?> GetByUsernameIncludeInactiveAsync(string username, CancellationToken ct = default);
 }
